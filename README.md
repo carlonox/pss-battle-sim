@@ -133,7 +133,7 @@ Outputs:
 
 The battle ends when one hull reaches zero. If neither hull is destroyed before 7200 frames (3 minutes at 40 fps), the result is a draw.
 
-`scenarios/level4-smoke.json` and `scenarios/level5-smoke.json` are neutral reference layouts for the current scope. Level 5 adds the Launch Pad and Teleporter to the attacker, and the Anti-Craft Laser plus a Bolter to the defender; both have three crew, a `BED:3` bedroom, a connected lift shaft and Small Reactor Lv7s (legal at ship level 5). `level4-smoke.json` remains available but cannot carry Launch Pad/Anti-Craft because `MinShipLevel=5`.
+`scenarios/level4-smoke.json` and `scenarios/level5-smoke.json` are neutral reference layouts for the current scope. Level 5 adds the Launch Pad and Teleporter to the attacker, and the Anti-Craft Laser plus a Bolter to the defender; both have three crew, a `BED:3` bedroom, a connected lift shaft, Small Reactor Lv7s and a Shield Generator Lv7 (both legal at ship level 5). `level4-smoke.json` remains available but cannot carry Launch Pad/Anti-Craft because `MinShipLevel=5`.
 
 ## Calibrate against a real report
 
