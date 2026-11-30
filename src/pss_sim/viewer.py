@@ -159,7 +159,7 @@ function applyEvent(e) {
   } else if (e.type === "craft_launch") {
     const d = e.data || {};
     ship.crafts = ship.crafts || [];
-    ship.crafts.push({instance_id: d.craft, design: d.design, name: d.name || "craft", sprite_id: d.sprite_id || 0, sprite_url: d.sprite_url || "", hp: d.hp || 0, max_hp: d.max_hp || d.hp || 0, attack_distance: d.attack_distance || 0, attack_range: d.attack_range || 0, carrier_room: e.room, hangar: d.hangar || e.room, start_distance: d.distance || 1400, speed: d.speed || 5, launch_frame: frame, orbit_phase: (ship.crafts.length * 2.4) % (Math.PI * 2), lastShot: -1, lastHit: -1, hitTarget: null, target: null});
+    ship.crafts.push({instance_id: d.craft, design: d.design, name: d.name || "craft", sprite_id: d.sprite_id || 0, sprite_url: d.sprite_url || "", hp: d.hp || 0, max_hp: d.max_hp || d.hp || 0, attack_distance: d.attack_distance || 0, attack_range: d.attack_range || 0, carrier_room: e.room, hangar: d.hangar || e.room, start_distance: d.distance || 1400, speed: d.speed || 5, launch_frame: frame, orbit_phase: (((e.side === "attacker") ? Math.PI : 0) + ship.crafts.length * 0.35) % (Math.PI * 2), lastShot: -1, lastHit: -1, hitTarget: null, target: null});
   } else if (e.type === "craft_attack") {
     const craft = (ship.crafts || []).find(c => c.instance_id === e.data.craft);
     if (craft) { craft.lastShot = frame; craft.target = e.target; craft.projectile_sprite_url = eventSprite(e.data || {}); }
@@ -349,7 +349,7 @@ function shipSvg(side) {
       const t = Math.max(0, Math.min(1, (elapsed - half) / half));
       x = entryX + (approachX - entryX) * t;
       y = (h/2) + (approachY - h/2) * t;
-      heading = Math.atan2(Math.cos(phase) * ry, -Math.sin(phase) * rx) * 180 / Math.PI;
+      heading = Math.atan2(approachY - h/2, approachX - entryX) * 180 / Math.PI;
       out += `<line x1="${entryX}" y1="${h/2}" x2="${x}" y2="${y}" stroke="#7fd7ff" stroke-width="1.2" stroke-opacity=".22" stroke-dasharray="3 4"/>`;
     }
     const sprite = craft.sprite_url || (craft.sprite_id ? `https://pixyship.com/sprites/${craft.sprite_id}.png` : "");

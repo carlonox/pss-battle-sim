@@ -33,7 +33,7 @@
         "ai": [
           {
             "condition": 1,
-            "action": 34
+            "action": 21
           }
         ]
       },
@@ -43,10 +43,6 @@
         "room": "6,7",
         "equipment": [],
         "ai": [
-          {
-            "condition": 52,
-            "action": 60
-          },
           {
             "condition": 1,
             "action": 21
@@ -65,7 +61,7 @@
           },
           {
             "condition": 1,
-            "action": 34
+            "action": 21
           }
         ]
       }
@@ -102,7 +98,7 @@
         "ai": [
           {
             "condition": 1,
-            "action": 34
+            "action": 21
           }
         ]
       },
@@ -112,10 +108,6 @@
         "room": "6,7",
         "equipment": [],
         "ai": [
-          {
-            "condition": 52,
-            "action": 60
-          },
           {
             "condition": 1,
             "action": 21
@@ -134,7 +126,7 @@
           },
           {
             "condition": 1,
-            "action": 34
+            "action": 21
           }
         ]
       }

@@ -153,4 +153,4 @@ The engine advances one frame at a time, uses fixed-point HP and damage, stable 
 python -m unittest discover -s tests -v
 ```
 
-The current suite has **131 tests** and also passes inside `python:3.11-slim` (Docker).
+The current suite has **134 tests** and also passes inside `python:3.11-slim` (Docker).

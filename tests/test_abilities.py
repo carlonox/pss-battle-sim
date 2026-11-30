@@ -121,6 +121,39 @@ class AbilitiesTest(unittest.TestCase):
         self.assertTrue(crew.ability_used)
         self.assertEqual(events[0].type, "crew_ability")
 
+    def test_system_hack_slows_an_enemy_room(self):
+        own = make_room(instance_id="A-0", hp=300, hp_max=300)
+        enemy_room = make_room(instance_id="B-0", hp=300, hp_max=300)
+        enemy_room.reload_remaining = 100
+        crew = make_crew(ability_type=4, ability=240)
+        crew.on_enemy_ship = True
+        crew.target_room_instance_id = "B-0"
+        ship = make_ship([own], [crew])
+        events = use_ability(crew, ship, make_ship([enemy_room], []), 0)
+        self.assertEqual(enemy_room.reload_remaining, 340)
+        self.assertEqual(events[0].type, "crew_ability")
+        self.assertEqual(events[0].room, "B-0")
+        self.assertTrue(crew.ability_used)
+
+    def test_system_hack_requires_boarding(self):
+        own = make_room(instance_id="A-0", hp=300, hp_max=300)
+        enemy_room = make_room(instance_id="B-0", hp=300, hp_max=300)
+        crew = make_crew(ability_type=4, ability=240)
+        crew.target_room_instance_id = "B-0"
+        ship = make_ship([own], [crew])
+        self.assertEqual(
+            use_ability(crew, ship, make_ship([enemy_room], []), 0), []
+        )
+        self.assertFalse(crew.ability_used)
+
+    def test_rush_ability_deducts_reload(self):
+        room = make_room(hp=300, hp_max=300)
+        room.reload_remaining = 200
+        crew = make_crew(ability_type=3, ability=50)
+        ship = make_ship([room], [crew])
+        use_ability(crew, ship, make_ship([], []), 0)
+        self.assertEqual(room.reload_remaining, 150)
+
     def test_unsupported_ability_is_logged_and_consumed(self):
         room = make_room()
         crew = make_crew(ability_type=13, ability=0)

@@ -6,9 +6,10 @@ from .model import Crew, Event, Ship
 
 HEAL_SELF = 1
 HEAL_SAME_ROOM = 2
-DEDUCT_RELOAD = 4
+DEDUCT_RELOAD = 3
 HEAL_ROOM = 5
-SUPPORTED = {HEAL_SELF, HEAL_SAME_ROOM, DEDUCT_RELOAD, HEAL_ROOM}
+SYSTEM_HACK = 4
+SUPPORTED = {HEAL_SELF, HEAL_SAME_ROOM, DEDUCT_RELOAD, SYSTEM_HACK, HEAL_ROOM}
 
 
 def _event(crew: Crew, ship: Ship, frame: int, ability: int, amount: int) -> Event:
@@ -29,6 +30,31 @@ def use_ability(
 ) -> list[Event]:
     if crew.ability_used or crew.hp <= 0:
         return []
+    if crew.ability_type == SYSTEM_HACK:
+        # System Hack is a boarding ability; without a teleporter/boarding
+        # state the crew cannot reach an enemy room.
+        if not crew.on_enemy_ship:
+            return []
+        target = enemy.rooms.get(crew.target_room_instance_id or "")
+        if target is None or target.design.reload_frames <= 0:
+            return []
+        # System Hack slows the targeted enemy room instead of damaging it.
+        target.reload_remaining += crew.ability
+        crew.ability_used = True
+        return [
+            Event(
+                frame=frame,
+                type="crew_ability",
+                side=ship.side,
+                room=target.instance_id,
+                data={
+                    "crew": crew.instance_id,
+                    "ability": crew.ability_type,
+                    "amount": crew.ability,
+                    "reload_remaining": target.reload_remaining,
+                },
+            )
+        ]
     target_id = crew.target_room_instance_id or crew.room_instance_id
     if target_id != crew.room_instance_id:
         return []

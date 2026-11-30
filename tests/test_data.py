@@ -54,7 +54,7 @@ class DataStoreTest(unittest.TestCase):
 
     def test_crew_ability_name_maps_to_client_id(self):
         store = DataStore(FIXTURES)
-        self.assertEqual(store.crew(1).ability_type, 3)
+        self.assertEqual(store.crew(1).ability_type, 4)
 
     def test_ai_research_metadata_is_loaded(self):
         store = DataStore(FIXTURES)
