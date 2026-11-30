@@ -93,7 +93,7 @@ let shieldFlash = { attacker: -1, defender: -1 };
 function initialShip(ship) {
   const rooms = {};
   for (const r of ship.rooms) {
-    rooms[r.instance_id] = {...r, hp: r.hp_initial || r.hp_max, power: r.power_initial || 0, ammo: r.ammo_initial || 0, ammo_name: r.ammo_initial ? r.ammo_name : "", reload: 0};
+    rooms[r.instance_id] = {...r, hp: r.hp_initial || r.hp_max, power: r.power_initial || 0, ammo: r.ammo_initial || 0, ammo_name: r.ammo_initial ? r.ammo_name : "", reload: r.reload_frames || 0};
   }
   return { ...ship, hull: ship.hull_max, shield: ship.shield_max, rooms, crew: ship.crew.map(c => ({...c, hp: c.hp_max, room: c.initial_room_instance_id || c.room_instance_id, dead: false, reload: c.reload_frames || 0})), crafts: [] };
 }
@@ -317,6 +317,7 @@ function shipSvg(side) {
     const x = startX + ((mirror ? 0 : w) - startX) * t;
     const y = startY + (h/2 - startY) * t;
     const heading = Math.atan2((h/2 - startY), ((mirror ? 0 : w) - startX)) * 180 / Math.PI;
+    out += `<line x1="${startX}" y1="${startY}" x2="${x}" y2="${y}" stroke="#7fd7ff" stroke-width="1.2" stroke-opacity=".28" stroke-dasharray="3 4"/>`;
     const sprite = craft.sprite_url || (craft.sprite_id ? `https://pixyship.com/sprites/${craft.sprite_id}.png` : "");
     if (sprite) out += `<image href="${esc(sprite)}" x="${x-9}" y="${y-9}" width="18" height="18" preserveAspectRatio="xMidYMid meet" transform="rotate(${heading} ${x} ${y})"/>`;
     else out += `<circle cx="${x}" cy="${y}" r="5" fill="#ffd166" stroke="#07101f"/>`;
@@ -345,6 +346,7 @@ function shipSvg(side) {
       x = entryX + (orbitX - entryX) * t;
       y = (h/2) + (orbitY - h/2) * t;
       heading = Math.atan2(orbitY - h/2, orbitX - entryX) * 180 / Math.PI;
+      out += `<line x1="${entryX}" y1="${h/2}" x2="${x}" y2="${y}" stroke="#7fd7ff" stroke-width="1.2" stroke-opacity=".22" stroke-dasharray="3 4"/>`;
     }
     const sprite = craft.sprite_url || (craft.sprite_id ? `https://pixyship.com/sprites/${craft.sprite_id}.png` : "");
     if (sprite) {

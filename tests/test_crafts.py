@@ -99,10 +99,10 @@ class CraftLaunchTest(unittest.TestCase):
         carrier.rooms["attacker-0"].assigned_power = 2
         events = run_crafts(carrier, enemy, 300)
         launches = [e for e in events if e.type == "craft_launch"]
-        self.assertEqual(len(launches), 2)
+        self.assertEqual(len(launches), 1)
         self.assertEqual(launches[0].room, "attacker-0")
         self.assertEqual(launches[0].side, "attacker")
-        self.assertEqual(len(carrier.crafts), 2)
+        self.assertEqual(len(carrier.crafts), 1)
         self.assertEqual(carrier.crafts[0].design.design_id, 41)
         self.assertEqual(carrier.crafts[0].design.name, "Scout Fighter Lv1")
 

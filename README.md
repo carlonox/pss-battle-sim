@@ -21,7 +21,7 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 - Anti-Craft Laser Lv1 (`AA:1`): range 400, reload 140, hits only crafts; the visualizer draws its laser from the AA room to the craft.
 - Craft flight: leaves the hangar, crosses the panel boundary, orbits outside the hull at `50 + AttackDistance` (Scout 200, Corsair 250), and rotates tangentially along its orbit. It keeps firing at its last target and damages hull after that room is destroyed.
 - Shields absorb incoming room/hull damage before any room damage; craft beams show a sprite and an impact burst on the targeted room.
-- All rooms start with reload bars full/ready at frame 0; shield HP starts at maximum. Room power, destroyed-room power and shield recharge update live in the visualizer.
+- All rooms start with reload bars empty/discharged at frame 0; shield HP starts at maximum. Room power, destroyed-room power and shield recharge update live in the visualizer.
 - Native report, PSS-BattleStats-compatible report and JSONL timeline.
 - CLI, level 4 and level 5 smoke scenarios, HTML visualizer and calibration comparison.
 - Defender hull mask mirrored correctly in the visualizer; scenarios include three crew per ship with distinct AI, and a `BED:3` bedroom to support the crew limit.
