@@ -9,6 +9,7 @@ from .builder import build_ship
 from .combat import apply_damage, recharge_shield
 from .crafts import tick_crafts
 from .crew import tick_crew, tick_medical
+from .boarding import tick_crew_combat, tick_teleport
 from .crew_stats import build_crew
 from .data import DataError, DataStore
 from .mechanics import Mechanics
@@ -231,10 +232,14 @@ class BattleEngine:
             events.extend(
                 tick_crafts(defender, attacker, self.data, self.mechanics, frame, rng)
             )
+            events.extend(tick_teleport(attacker, defender, self.mechanics, frame))
+            events.extend(tick_teleport(defender, attacker, self.mechanics, frame))
             events.extend(tick_crew(attacker, self.mechanics, frame))
             events.extend(tick_crew(defender, self.mechanics, frame))
             events.extend(tick_medical(attacker, frame))
             events.extend(tick_medical(defender, frame))
+            events.extend(tick_crew_combat(attacker, frame))
+            events.extend(tick_crew_combat(defender, frame))
             if attacker.hull <= 0 or defender.hull <= 0:
                 break
 
@@ -395,7 +400,7 @@ class BattleEngine:
             if room.hp <= 0 or room.design.reload_frames <= 0:
                 continue
             # Carriers and anti-craft rooms reload in crafts.tick_crafts.
-            if room.design.room_type in ("Carrier", "AntiCraft"):
+            if room.design.room_type in ("Carrier", "AntiCraft", "Teleport"):
                 continue
             if room.design.power_use > 0 and room.assigned_power <= 0:
                 continue

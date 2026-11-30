@@ -168,6 +168,8 @@ def _native_ship(ship: Ship, data: DataStore | None) -> dict:
                 "fire_resist": member.fire_resist,
                 "room_instance_id": member.room_instance_id,
                 "initial_room_instance_id": member.initial_room_instance_id,
+                "side": member.side,
+                "on_enemy_ship": member.on_enemy_ship,
                 "ability_used": member.ability_used,
                 "ai": _ai_commands(member.ai, data),
             }

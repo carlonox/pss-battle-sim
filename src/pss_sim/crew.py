@@ -34,7 +34,7 @@ def shortest_path(
 def tick_crew(ship: Ship, mechanics: Mechanics, frame: int) -> list[Event]:
     events: list[Event] = []
     for crew in ship.crew:
-        if crew.hp <= 0:
+        if crew.hp <= 0 or (crew.side and crew.side != ship.side):
             continue
         if crew.target_room_instance_id is None:
             crew.target_room_instance_id = crew.room_instance_id
@@ -104,6 +104,7 @@ def tick_medical(ship: Ship, frame: int) -> list[Event]:
             for crew in ship.crew
             if crew.room_instance_id == room.instance_id
             and 0 < crew.hp < crew.hp_max
+            and (not crew.side or crew.side == ship.side)
         ]
         if room.assigned_power <= 0 or room.hp <= 0 or not patients:
             room.heal_cooldown = 0

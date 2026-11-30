@@ -21,6 +21,8 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 - Anti-Craft Laser Lv1 (`AA:1`): range 400, reload 140, hits only crafts; the visualizer draws its laser from the AA room to the craft.
 - Craft flight: leaves the hangar, crosses the panel boundary, orbits outside the hull at `50 + AttackDistance` (Scout 200, Corsair 250), and rotates tangentially along its orbit. It keeps firing at its last target and damages hull after that room is destroyed.
 - Shields absorb incoming room/hull damage before any room damage; craft beams show a sprite and an impact burst on the targeted room.
+- Teleporter Lv1 (`TLP:1`) requires a charged room, a crew in it and a valid enemy-room target. It moves the crew to that enemy room, resets its reload and starts recharging; the boarder fights enemy crew in the same room only when both are stationary.
+- Crew dots are colored by owner: attacker red, defender blue; boarded crews keep their owner color on the enemy ship.
 - All rooms start with reload bars empty/discharged at frame 0; shield HP starts at maximum. Room power, destroyed-room power and shield recharge update live in the visualizer.
 - Native report, PSS-BattleStats-compatible report and JSONL timeline.
 - CLI, level 4 and level 5 smoke scenarios, HTML visualizer and calibration comparison.
@@ -31,7 +33,7 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 ## Not in v1
 
 - Hangar/Drone/Decoy/other carrier families (only Launch Pad Scout Fighters are implemented).
-- Boarding, teleport and enemy crew on the player's ship.
+- Advanced boarder pathing and teleporter interdictors; basic boarding and same-room crew combat are implemented.
 - Drones, cloaking, radar and security gates.
 - EMP, fire and breach status effects.
 - Fully game-identical animation timing; the HTML replay animates crafts, beams, trails and auras from a deterministic timeline, but remains schematic.
@@ -131,7 +133,7 @@ Outputs:
 
 The battle ends when one hull reaches zero. If neither hull is destroyed before 7200 frames (3 minutes at 40 fps), the result is a draw.
 
-`scenarios/level4-smoke.json` and `scenarios/level5-smoke.json` are neutral reference layouts for the current scope. Level 5 adds the Launch Pad to the attacker and Anti-Craft Laser to the defender; both have three crew, a `BED:3` bedroom and a connected lift shaft. `level4-smoke.json` remains available but cannot carry Launch Pad/Anti-Craft because `MinShipLevel=5`.
+`scenarios/level4-smoke.json` and `scenarios/level5-smoke.json` are neutral reference layouts for the current scope. Level 5 adds the Launch Pad and Teleporter to the attacker, and the Anti-Craft Laser plus a Bolter to the defender; both have three crew, a `BED:3` bedroom and a connected lift shaft. `level4-smoke.json` remains available but cannot carry Launch Pad/Anti-Craft because `MinShipLevel=5`.
 
 ## Calibrate against a real report
 
@@ -153,4 +155,4 @@ The engine advances one frame at a time, uses fixed-point HP and damage, stable 
 python -m unittest discover -s tests -v
 ```
 
-The current suite has **134 tests** and also passes inside `python:3.11-slim` (Docker).
+The current suite has **136 tests** and also passes inside `python:3.11-slim` (Docker).

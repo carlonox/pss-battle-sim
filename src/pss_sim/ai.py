@@ -385,6 +385,13 @@ def _crew_target_category(
         "TargetCurrentRoom": "Current",
         "TargetOriginRoom": "Origin",
         "TargetAnotherTarget": "Current",
+        "TargetEnemyShields": "EnemyShield",
+        "TargetEnemyReactors": "EnemyReactor",
+        "TargetEnemyLaser": "EnemyLaser",
+        "TargetEnemyMissiles": "EnemyMissile",
+        "TargetEnemyTeleport": "EnemyTeleport",
+        "TargetEnemyEngines": "EnemyEngine",
+        "TargetRandomEnemyRoom": "EnemyAny",
     }
     if action.key == "TargetConditionRoom":
         if condition_id == 33:
@@ -486,7 +493,12 @@ def process_crew_ai(
             category = _crew_target_category(action, command.condition_type_id)
             if category is None:
                 continue
-            target = choose_friendly_target(ship, crew, category, ctx)
+            if category.startswith("Enemy"):
+                target = choose_target(
+                    list(enemy.rooms.values()), category[5:], ctx
+                )
+            else:
+                target = choose_friendly_target(ship, crew, category, ctx)
             if target is None:
                 continue
             crew.target_room_instance_id = target
@@ -533,7 +545,7 @@ def process_ship_ai(
     for room in ship.rooms.values():
         events.extend(process_room_ai(room, enemy, room.ai, ctx))
     for member in ship.crew:
-        if member.hp <= 0:
+        if member.hp <= 0 or (member.side and member.side != ship.side):
             continue
         events.extend(process_crew_ai(member, ship, enemy, ctx))
     return events

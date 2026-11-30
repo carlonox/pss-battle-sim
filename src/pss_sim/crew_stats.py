@@ -86,4 +86,5 @@ def build_crew(
         ability_type=design.ability_type,
         fire_resist=stats.fire_resist,
         initial_room_instance_id=spec.room,
+        side=side,
     )

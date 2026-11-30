@@ -287,7 +287,9 @@ class Crew:
     move_cooldown: int = 0
     repair_cooldown: int = 0
     initial_room_instance_id: str = ""
+    side: str = ""
     on_enemy_ship: bool = False
+    combat_cooldown: int = 0
 
 
 @dataclass

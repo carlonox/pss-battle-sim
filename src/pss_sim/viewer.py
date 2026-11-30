@@ -95,7 +95,7 @@ function initialShip(ship) {
   for (const r of ship.rooms) {
     rooms[r.instance_id] = {...r, hp: r.hp_initial || r.hp_max, power: r.power_initial || 0, ammo: r.ammo_initial || 0, ammo_name: r.ammo_initial ? r.ammo_name : "", reload: r.reload_frames || 0};
   }
-  return { ...ship, hull: ship.hull_max, shield: ship.shield_max, rooms, crew: ship.crew.map(c => ({...c, hp: c.hp_max, room: c.initial_room_instance_id || c.room_instance_id, dead: false, reload: c.reload_frames || 0})), crafts: [] };
+  return { ...ship, hull: ship.hull_max, shield: ship.shield_max, rooms, crew: ship.crew.map(c => ({...c, hp: c.hp_max, room: c.initial_room_instance_id || c.room_instance_id, dead: false, reload: c.reload_frames || 0, side: c.side || ship.side})), crafts: [] };
 }
 function reset() {
   state = { attacker: initialShip(REPORT.attacker), defender: initialShip(REPORT.defender) };
@@ -142,6 +142,19 @@ function applyEvent(e) {
     const c = ship.crew.find(x => x.instance_id === e.data.crew); if (c) c.room = e.room;
   } else if (e.type === "crew_repair") {
     const room = roomOf(ship, e.room); if (room && typeof e.data.hp === "number") room.hp = e.data.hp;
+  } else if (e.type === "crew_teleport") {
+    const boarded = ship.crew.find(c => c.instance_id === e.data.crew);
+    if (boarded) {
+      ship.crew = ship.crew.filter(c => c.instance_id !== boarded.instance_id);
+      boarded.room = e.target;
+      boarded.on_enemy_ship = true;
+      enemy.crew.push(boarded);
+    }
+  } else if (e.type === "crew_attack") {
+    const attacker = ship.crew.find(c => c.instance_id === e.data.crew);
+    const target = enemy.crew.find(c => c.instance_id === e.data.target);
+    if (attacker) attacker.hp = attacker.hp;
+    if (target) { target.hp = e.data.hp; target.dead = target.hp <= 0; }
   } else if (e.type === "crew_heal") {
     const healed = ship.crew.find(x => x.instance_id === e.data.crew);
     if (healed) { healed.hp = e.data.hp; healed.dead = healed.hp <= 0; }
@@ -284,18 +297,19 @@ function shipSvg(side) {
     out += `<g class="crew-hit" data-side="${side}" data-crew="${esc(c.instance_id)}">`;
     out += `<title>${esc(c.name)}: click for stats and crew AI</title>`;
     const hpRatio = c.hp_max > 0 ? Math.max(0, Math.min(1, c.hp / c.hp_max)) : 0;
+    const sideColor = c.side === "attacker" ? "#ff5c7a" : "#5aa9e6";
     if (c.dead) {
       out += `<circle cx="${x}" cy="${y}" r="5" fill="#dbe4ff" stroke="#0b1020"/>`;
       out += `<circle cx="${x-2}" cy="${y-1}" r="1.2" fill="#0b1020"/>`;
       out += `<circle cx="${x+2}" cy="${y-1}" r="1.2" fill="#0b1020"/>`;
       out += `<rect x="${x-2}" y="${y+2}" width="4" height="2" fill="#0b1020"/>`;
-      out += `<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#ff7a90"/>`;
+      out += `<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${sideColor}"/>`;
     } else if (c.portrait && c.portrait.url) {
       const p = c.portrait;
       out += `<svg x="${x-6}" y="${y-6}" width="12" height="12" viewBox="${p.x} ${p.y} ${p.width} ${p.height}" preserveAspectRatio="xMidYMid slice" style="pointer-events:none"><image href="${esc(p.url)}" x="0" y="0"/></svg>`;
-      out += `<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#ffd166"/>`;
+      out += `<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${sideColor}"/>`;
     } else {
-      out += `<circle cx="${x}" cy="${y}" r="4" fill="${c.dead ? "#4a5678" : "#ffd166"}" stroke="#0b1020"/>`;
+      out += `<circle cx="${x}" cy="${y}" r="4" fill="${c.dead ? "#4a5678" : sideColor}" stroke="#0b1020"/>`;
       out += `<text x="${x}" y="${y+2.5}" text-anchor="middle" font-size="5" fill="#0b1020" font-weight="700">${esc(label)}</text>`;
     }
     out += `<rect x="${x-5}" y="${y+5}" width="10" height="2" fill="#2b2f3d"/>`;
