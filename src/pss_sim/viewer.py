@@ -90,15 +90,22 @@ let state, frame = 0, index = 0, playing = false, lastTs = 0, acc = 0, speed = 1
 const effects = [];
 let shieldFlash = { attacker: -1, defender: -1 };
 
-function initialShip(ship) {
+function initialShip(ship, crew) {
   const rooms = {};
   for (const r of ship.rooms) {
     rooms[r.instance_id] = {...r, hp: r.hp_initial || r.hp_max, power: r.power_initial || 0, ammo: r.ammo_initial || 0, ammo_name: r.ammo_initial ? r.ammo_name : "", reload: r.reload_frames || 0};
   }
-  return { ...ship, hull: ship.hull_max, shield: ship.shield_max, rooms, crew: ship.crew.map(c => ({...c, hp: c.hp_max, room: c.initial_room_instance_id || c.room_instance_id, dead: false, reload: c.reload_frames || 0, side: c.side || ship.side})), crafts: [] };
+  return { ...ship, hull: ship.hull_max, shield: ship.shield_max, rooms,
+    crew: crew.map(c => ({...c, hp: c.hp_max, room: c.initial_room_instance_id || c.room_instance_id, dead: false, reload: c.reload_frames || 0, side: c.side || ship.side})),
+    crafts: [] };
 }
 function reset() {
-  state = { attacker: initialShip(REPORT.attacker), defender: initialShip(REPORT.defender) };
+  const allCrew = [];
+  for (const side of ["attacker", "defender"]) {
+    for (const c of (REPORT[side].crew || [])) allCrew.push({...c, side: c.side || side});
+  }
+  const crewFor = side => allCrew.filter(c => c.side === side);
+  state = { attacker: initialShip(REPORT.attacker, crewFor("attacker")), defender: initialShip(REPORT.defender, crewFor("defender")) };
   effects.length = 0; frame = 0; index = 0;
   shieldFlash = { attacker: -1, defender: -1 };
 }
@@ -149,6 +156,7 @@ function applyEvent(e) {
       boarded.room = e.target;
       boarded.on_enemy_ship = true;
       enemy.crew.push(boarded);
+      effect(e.side, e.room, e.target, "crew_teleport");
     }
   } else if (e.type === "crew_attack") {
     const attacker = ship.crew.find(c => c.instance_id === e.data.crew);
