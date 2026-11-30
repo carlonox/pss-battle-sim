@@ -38,7 +38,7 @@ class TeleportTest(unittest.TestCase):
         enemy.side = "defender"
         ship = make_ship([room], [friendly, enemy])
         before = (friendly.hp, enemy.hp)
-        tick_crew_combat(ship, 0)
+        tick_crew_combat(ship, 0, MECHANICS)
         self.assertLess(friendly.hp, before[0])
         self.assertLess(enemy.hp, before[1])
 
@@ -47,9 +47,41 @@ class TeleportTest(unittest.TestCase):
         friendly.hp = enemy.hp = 100
         friendly.target_room_instance_id = "A-1"
         enemy.target_room_instance_id = None
-        tick_crew_combat(ship, 40)
+        tick_crew_combat(ship, 40, MECHANICS)
         self.assertEqual(friendly.hp, 100)
         self.assertEqual(enemy.hp, 100)
+
+    def test_boarder_damages_room_after_defenders_die(self):
+        room = make_room("A-0", hp=300, hp_max=300)
+        boarder = make_crew(room="A-0")
+        boarder.side = "defender"
+        boarder.attack = 100
+        ship = make_ship([room], [boarder])
+        events = tick_crew_combat(ship, 0, MECHANICS)
+        self.assertEqual(room.hp, 200)
+        self.assertEqual(events[0].type, "crew_room_attack")
+
+    def test_boarder_stops_when_room_is_destroyed(self):
+        room = make_room("A-0", hp=0, hp_max=300)
+        boarder = make_crew(room="A-0")
+        boarder.side = "defender"
+        boarder.attack = 100
+        ship = make_ship([room], [boarder])
+        events = tick_crew_combat(ship, 0, MECHANICS)
+        self.assertEqual(ship.hull, 1000)
+        self.assertEqual(events, [])
+
+    def test_stunned_boarder_is_hit_but_does_not_attack(self):
+        room = make_room("A-0")
+        friendly = make_crew(room="A-0")
+        friendly.side = "attacker"
+        boarder = make_crew(room="A-0")
+        boarder.side = "defender"
+        boarder.stun_frames = 40
+        ship = make_ship([room], [friendly, boarder])
+        tick_crew_combat(ship, 40, MECHANICS)
+        self.assertLess(boarder.hp, 100)
+        self.assertEqual(friendly.hp, 100)
 
 
 if __name__ == "__main__":

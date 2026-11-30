@@ -158,9 +158,16 @@ function applyEvent(e) {
       enemy.crew.push(boarded);
       effect(e.side, e.room, e.target, "crew_teleport");
     }
+  } else if (e.type === "crew_room_attack") {
+    const room = roomOf(enemy, e.room) || roomOf(ship, e.room);
+    if (room) {
+      room.hp = e.data.room_hp;
+      room.hitFlash = frame;
+    }
   } else if (e.type === "crew_attack") {
-    const attacker = ship.crew.find(c => c.instance_id === e.data.crew);
-    const target = enemy.crew.find(c => c.instance_id === e.data.target);
+    const allCrew = [...ship.crew, ...enemy.crew];
+    const attacker = allCrew.find(c => c.instance_id === e.data.crew);
+    const target = allCrew.find(c => c.instance_id === e.data.target);
     if (attacker) attacker.hp = attacker.hp;
     if (target) { target.hp = e.data.hp; target.dead = target.hp <= 0; }
   } else if (e.type === "crew_heal") {
@@ -278,6 +285,9 @@ function shipSvg(side) {
         out += `<rect x="${x+r.width*cell-21}" y="${y+2}" width="18" height="8" rx="2" fill="#3a1420" stroke="#ff5c7a"/>`;
         out += `<text x="${x+r.width*cell-12}" y="${y+7.5}" text-anchor="middle" font-size="5.5" fill="#ff9db1" font-weight="700">OFF</text>`;
       }
+    }
+    if (r.hitFlash && frame - r.hitFlash < 12) {
+      out += `<rect x="${x+2}" y="${y+2}" width="${r.width*cell-4}" height="${r.height*cell-4}" rx="4" fill="#ffd166" fill-opacity="${0.22*(1-(frame-r.hitFlash)/12)}"/>`;
     }
     if (r.reload_frames > 0) {
       const ready = 1 - Math.max(0, Math.min(1, (r.reload || 0) / r.reload_frames));

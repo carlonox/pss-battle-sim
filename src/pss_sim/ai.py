@@ -538,7 +538,7 @@ def process_boarder_ai(
     )
     events: list[Event] = []
     for member in ship.crew:
-        if member.hp <= 0 or not member.side or member.side == ship.side:
+        if member.hp <= 0 or not member.side or member.side == ship.side or member.stun_frames > 0:
             continue
         events.extend(process_crew_ai(member, ship, ship, ctx))
     return events

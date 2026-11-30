@@ -240,8 +240,8 @@ class BattleEngine:
             events.extend(tick_crew(defender, self.mechanics, frame))
             events.extend(tick_medical(attacker, frame))
             events.extend(tick_medical(defender, frame))
-            events.extend(tick_crew_combat(attacker, frame))
-            events.extend(tick_crew_combat(defender, frame))
+            events.extend(tick_crew_combat(attacker, frame, self.mechanics))
+            events.extend(tick_crew_combat(defender, frame, self.mechanics))
             if attacker.hull <= 0 or defender.hull <= 0:
                 break
 

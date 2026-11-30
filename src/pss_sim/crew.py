@@ -36,6 +36,9 @@ def tick_crew(ship: Ship, mechanics: Mechanics, frame: int) -> list[Event]:
     for crew in ship.crew:
         if crew.hp <= 0:
             continue
+        if crew.stun_frames > 0:
+            crew.stun_frames -= 1
+            continue
         hostile = bool(crew.side and crew.side != ship.side)
         if crew.target_room_instance_id is None:
             crew.target_room_instance_id = crew.room_instance_id

@@ -290,6 +290,7 @@ class Crew:
     side: str = ""
     on_enemy_ship: bool = False
     combat_cooldown: int = 0
+    stun_frames: int = 0
 
 
 @dataclass
