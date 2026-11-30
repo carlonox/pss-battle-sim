@@ -21,11 +21,11 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 - Anti-Craft Laser Lv1 (`AA:1`): range 400, reload 140, hits only crafts; the visualizer draws its laser from the AA room to the craft.
 - Craft flight: leaves the hangar, crosses the panel boundary, orbits outside the hull at `50 + AttackDistance` (Scout 200, Corsair 250), and rotates tangentially along its orbit. It keeps firing at its last target and damages hull after that room is destroyed.
 - Shields absorb incoming room/hull damage before any room damage; craft beams show a sprite and an impact burst on the targeted room.
-- Teleporter Lv1 (`TLP:1`) requires a charged room, a crew in it and a valid enemy-room target. It moves the crew to that enemy room, resets its reload and starts recharging. The boarder runs its own AI against the host ship and fights enemy crew in the same room only when both are stationary. Boarding applies a 20-frame (0.5 s) stun; crew blows are provisional 80 frames apart. After killing the room crew, the boarder damages the room; it does not damage hull and stays put when the room is destroyed unless its AI targets another room.
+- Teleporters: every Teleport room uses the same boarding rule (a charged room, a crew inside and an enemy-room target). Only its reload/charge speed changes between designs. The scenario uses `TLP:1`; multiple teleporters are not exhaustively tested yet. A boarding crew gets a 20-frame (0.5 s) stun, runs its own AI on the host ship and fights enemy crew in the same room only when both are stationary. After killing the room crew it damages that room; it does not damage hull and stays put when the room is destroyed unless its AI targets another room. Crew blows are provisional 80 frames apart.
 - Crew dots are colored by owner: attacker red, defender blue; boarded crews keep their owner color on the enemy ship.
 - All rooms start with reload bars empty/discharged at frame 0; shield HP starts at maximum. Room power, destroyed-room power and shield recharge update live in the visualizer.
 - Native report, PSS-BattleStats-compatible report and JSONL timeline.
-- CLI, level 4 and level 5 smoke scenarios, HTML visualizer and calibration comparison.
+- CLI, level 4 and level 5 smoke scenarios, HTML visualizer and calibration comparison; GitHub Actions runs the test suite for pull requests.
 - Defender hull mask mirrored correctly in the visualizer; scenarios include three crew per ship with distinct AI, and a `BED:3` bedroom to support the crew limit.
 - Click any room in the HTML visualizer to inspect its room and crew AI; zoom controls, animated shield aura, craft flight and laser impact are rendered in the replay.
 - Desktop layout editor: paste attacker/defender pixyship URLs, load the hulls and rooms, see hull name/level/HP, edit room power/ammo/AI, drag crew from the catalog into an origin room, and inspect crew stats, ability and AI. Crew HP bars update in the replay when weapons hit a room.
@@ -33,10 +33,28 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 ## Not in v1
 
 - Hangar/Drone/Decoy/other carrier families (only Launch Pad Scout Fighters are implemented).
-- Advanced boarder pathing and teleporter interdictors; basic boarding and same-room crew combat are implemented.
+- Advanced boarder pathing, multi-teleporter coordination and teleporter interdictors; basic boarding and same-room crew combat are implemented.
 - Drones, cloaking, radar and security gates.
 - EMP, fire and breach status effects.
 - Fully game-identical animation timing; the HTML replay animates crafts, beams, trails and auras from a deterministic timeline, but remains schematic.
+
+## Releases and Docker image
+
+The public source tree intentionally **does not ship `data/cache`** or game client
+files. The current Windows release is attached to GitHub Releases; see
+[Releases](https://github.com/carlonox/pss-battle-sim/releases).
+
+A Docker image that includes the catalog/cache must be built from a machine
+with the local game data (or a prepared cache):
+
+```bash
+docker build -t pss-battle-sim:local .
+docker run --rm -p 8080:8080 -e SCENARIO=scenarios/level5-smoke.json pss-battle-sim:local
+```
+
+No prebuilt GHCR image is published yet because the public repository cannot
+reproduce the ignored cache without the game client. Contributors should use
+`docker compose up --build` with a local cache.
 
 ## Windows executable
 
@@ -148,6 +166,21 @@ The comparison prints outcome, frame, hull, shield and shot-count errors, plus a
 ## Determinism
 
 The engine advances one frame at a time, uses fixed-point HP and damage, stable room ids and a seeded PRNG. The same scenario, seed and data manifest produce a byte-identical report.
+
+## License
+
+The original simulator code is licensed under the **Apache License 2.0**. See
+[LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+Pixel Starships and its game assets, data, XML and trademarks belong to
+SavySoda and their respective owners; they are not covered by the Apache
+license. This project is not affiliated with or endorsed by SavySoda.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, pull-request rules, evidence
+requirements and the data/privacy restrictions. Issues and PRs are welcome;
+fork first and keep changes focused.
 
 ## Tests
 

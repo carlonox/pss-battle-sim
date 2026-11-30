@@ -1,0 +1,15 @@
+PSS Battle Simulator
+Copyright 2026 Carlos Cuervo
+
+This product includes original simulator code licensed under the Apache License,
+Version 2.0. The license applies only to the original source code and
+documentation in this repository.
+
+Pixel Starships, its name, artwork, game data, XML files, trademarks and other
+game assets are the property of SavySoda and their respective owners. They are
+not licensed under the Apache License. The repository does not distribute the
+game client or player account data; small design XML fixtures under
+tests/fixtures are used only for interoperability testing and remain the
+property of their owners.
+
+This project is not affiliated with or endorsed by SavySoda.
