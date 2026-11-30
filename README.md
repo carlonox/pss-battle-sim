@@ -21,7 +21,7 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 - Anti-Craft Laser Lv1 (`AA:1`): range 400, reload 140, hits only crafts; the visualizer draws its laser from the AA room to the craft.
 - Craft flight: leaves the hangar, crosses the panel boundary, orbits outside the hull at `50 + AttackDistance` (Scout 200, Corsair 250), and rotates tangentially along its orbit. It keeps firing at its last target and damages hull after that room is destroyed.
 - Shields absorb incoming room/hull damage before any room damage; craft beams show a sprite and an impact burst on the targeted room.
-- Teleporter Lv1 (`TLP:1`) requires a charged room, a crew in it and a valid enemy-room target. It moves the crew to that enemy room, resets its reload and starts recharging; the boarder fights enemy crew in the same room only when both are stationary.
+- Teleporter Lv1 (`TLP:1`) requires a charged room, a crew in it and a valid enemy-room target. It moves the crew to that enemy room, resets its reload and starts recharging. The boarder runs its own AI against the host ship and fights enemy crew in the same room only when both are stationary.
 - Crew dots are colored by owner: attacker red, defender blue; boarded crews keep their owner color on the enemy ship.
 - All rooms start with reload bars empty/discharged at frame 0; shield HP starts at maximum. Room power, destroyed-room power and shield recharge update live in the visualizer.
 - Native report, PSS-BattleStats-compatible report and JSONL timeline.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 
-from .ai import is_targetable, process_ship_ai
+from .ai import is_targetable, process_boarder_ai, process_ship_ai
 from .builder import build_ship
 from .combat import apply_damage, recharge_shield
 from .crafts import tick_crafts
@@ -216,6 +216,8 @@ class BattleEngine:
                     defender, attacker, frame, self.data, rng, ai_reported
                 )
             )
+            events.extend(process_boarder_ai(attacker, frame, self.data, rng, ai_reported))
+            events.extend(process_boarder_ai(defender, frame, self.data, rng, ai_reported))
             allocate_power(attacker)
             allocate_power(defender)
             events.extend(self._tick_weapons(attacker, defender, frame, rng))

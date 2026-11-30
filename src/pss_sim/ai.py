@@ -523,6 +523,27 @@ def process_crew_ai(
     return events
 
 
+def process_boarder_ai(
+    ship: Ship,
+    frame: int,
+    data: DataStore,
+    rng: random.Random,
+    reported: set[tuple[str, int]] | None = None,
+) -> list[Event]:
+    """Run a boarded crew's own AI in the host ship's room graph."""
+    if reported is None:
+        reported = set()
+    ctx = AIContext(
+        data=data, ship=ship, enemy=ship, frame=frame, rng=rng, reported=reported
+    )
+    events: list[Event] = []
+    for member in ship.crew:
+        if member.hp <= 0 or not member.side or member.side == ship.side:
+            continue
+        events.extend(process_crew_ai(member, ship, ship, ctx))
+    return events
+
+
 def process_ship_ai(
     ship: Ship,
     enemy: Ship,
