@@ -172,7 +172,7 @@ def build_ship(spec: ShipSpec, data: DataStore, side: str) -> Ship:
             hp_max=hp_max,
             hp=hp_max,
             assigned_power=assigned_power,
-            reload_remaining=design.reload_frames,
+            reload_remaining=0,
             target_instance_id=None,
             ai=list(override.ai) if override is not None else [],
             ammo_design_id=ammo_design_id,

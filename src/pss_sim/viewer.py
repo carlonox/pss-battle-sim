@@ -93,7 +93,7 @@ let shieldFlash = { attacker: -1, defender: -1 };
 function initialShip(ship) {
   const rooms = {};
   for (const r of ship.rooms) {
-    rooms[r.instance_id] = {...r, hp: r.hp_initial || r.hp_max, power: r.power_initial || 0, ammo: r.ammo_initial || 0, ammo_name: r.ammo_initial ? r.ammo_name : "", reload: r.reload_frames || 0};
+    rooms[r.instance_id] = {...r, hp: r.hp_initial || r.hp_max, power: r.power_initial || 0, ammo: r.ammo_initial || 0, ammo_name: r.ammo_initial ? r.ammo_name : "", reload: 0};
   }
   return { ...ship, hull: ship.hull_max, shield: ship.shield_max, rooms, crew: ship.crew.map(c => ({...c, hp: c.hp_max, room: c.initial_room_instance_id || c.room_instance_id, dead: false, reload: c.reload_frames || 0})), crafts: [] };
 }
@@ -308,8 +308,9 @@ function shipSvg(side) {
     const speed = Math.max(1, craft.speed || 5);
     const travel = Math.max(1, (craft.start_distance - orbit) / speed);
     const elapsed = frame - (craft.launch_frame || 0);
-    if (elapsed >= travel) continue;
-    const t = Math.max(0, Math.min(1, elapsed / travel));
+    const half = travel / 2;
+    if (elapsed >= half) continue;
+    const t = Math.max(0, Math.min(1, elapsed / half));
     const hangar = s.rooms[craft.hangar] || s.rooms[craft.carrier_room];
     const startX = hangar ? (mirror ? w - (hangar.x + hangar.width/2) * cell : (hangar.x + hangar.width/2) * cell) : w/2;
     const startY = hangar ? (hangar.y + hangar.height/2) * cell : h/2;
@@ -336,9 +337,11 @@ function shipSvg(side) {
     const orbitX = cx + Math.cos(angle) * rx;
     const orbitY = cy + Math.sin(angle) * ry;
     let x = orbitX, y = orbitY, heading = Math.atan2(Math.cos(angle) * ry, -Math.sin(angle) * rx) * 180 / Math.PI;
+    const half = travel / 2;
+    if (elapsed < half) continue;
     if (elapsed < travel) {
       const entryX = mirror ? 0 : w;
-      const t = Math.max(0, Math.min(1, elapsed / travel));
+      const t = Math.max(0, Math.min(1, (elapsed - half) / half));
       x = entryX + (orbitX - entryX) * t;
       y = (h/2) + (orbitY - h/2) * t;
       heading = Math.atan2(orbitY - h/2, orbitX - entryX) * 180 / Math.PI;
