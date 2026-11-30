@@ -1,0 +1,1 @@
+<MissileDesigns version="1"><MissileDesign MissileDesignId="4" MissileDesignName="Rocket" SystemDamage="1" HullDamage="0" ShieldDamage="5" CharacterDamage="1" DirectSystemDamage="0" Speed="35" Volley="1" VolleyDelay="0" FireLength="0" EMPLength="0" CraftDamage="0.5" /></MissileDesigns>

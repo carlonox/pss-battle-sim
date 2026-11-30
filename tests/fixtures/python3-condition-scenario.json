@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "seed": 12345,
+  "max_frames": 7200,
+  "attacker": {
+    "builder_url": "https://pixyship.com/builder?ship=16&rooms=2,2,82-5,2,6-8,2,5",
+    "rooms": {
+      "5,2": {
+        "power": 2,
+        "ai": [
+          {
+            "condition": 69,
+            "action": 3
+          }
+        ]
+      }
+    },
+    "crew": []
+  },
+  "defender": {
+    "builder_url": "https://pixyship.com/builder?ship=16&rooms=2,2,82-5,2,6-8,2,5",
+    "rooms": {},
+    "crew": []
+  }
+}

@@ -1,0 +1,12 @@
+.git
+.gitignore
+.backups
+__pycache__
+*.py[cod]
+.venv
+build
+dist
+out
+tests
+docs
+*.log

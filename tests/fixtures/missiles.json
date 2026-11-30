@@ -1,0 +1,61 @@
+{
+  "4": {
+    "id": 4,
+    "name": "Rocket",
+    "system_damage": 1.0,
+    "hull_damage": 0.0,
+    "shield_damage": 5.0,
+    "character_damage": 1.0,
+    "direct_system_damage": 0.0,
+    "speed": 35.0,
+    "volley": 1,
+    "volley_delay": 0
+  },
+  "47": {
+    "id": 47,
+    "name": "Interceptor Lazer",
+    "system_damage": 0.1,
+    "hull_damage": 0.0,
+    "shield_damage": 0.1,
+    "character_damage": 0.1,
+    "direct_system_damage": 0.0,
+    "craft_damage": 0.1,
+    "speed": 50.0,
+    "volley": 3,
+    "volley_delay": 4
+  },
+  "49": {
+    "id": 49,
+    "name": "Anti Craft Lazer",
+    "system_damage": 0.0,
+    "hull_damage": 0.0,
+    "shield_damage": 0.0,
+    "character_damage": 0.0,
+    "direct_system_damage": 0.0,
+    "craft_damage": 1.0,
+    "speed": 1.0,
+    "volley": 1,
+    "volley_delay": 0
+  },
+  "105": {
+    "id": 105,
+    "name": "Scout Fighter Laser",
+    "system_damage": 0.5,
+    "hull_damage": 0.0,
+    "shield_damage": 0.1,
+    "character_damage": 0.5,
+    "direct_system_damage": 0.0,
+    "craft_damage": 0.5,
+    "speed": 0,
+    "volley": 1,
+    "volley_delay": 0,
+    "sprite": {
+      "id": 454,
+      "source": 0,
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    }
+  }
+}

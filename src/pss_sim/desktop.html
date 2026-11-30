@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PSS Battle Simulator</title>
+<style>
+:root { color-scheme: dark; --bg:#0b1020; --panel:#141a2e; --line:#2a3550; --fg:#dbe4ff; --muted:#8c9ab8; --ok:#6ee7a8; --bad:#ff7a90; --warn:#ffd166; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif; }
+header { padding:14px 18px; border-bottom:1px solid var(--line); background:var(--panel); }
+h1 { font-size:18px; margin:0 0 4px; }
+h2 { font-size:14px; margin:0 0 8px; }
+h3 { font-size:13px; margin:14px 0 6px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+main { padding:16px; display:grid; gap:14px; width:100%; max-width:none; margin:0; }
+.tabs { display:flex; gap:8px; }
+.tab-button { padding:8px 16px; border-radius:7px 7px 0 0; }
+.tab-button.active { background:#2f4d82; border-color:#5b7fc0; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+.grid { display:grid; grid-template-columns:150px 1fr; gap:8px 10px; align-items:center; }
+.grid label { color:var(--muted); font-size:12px; }
+input, select { background:#0a0f1d; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:7px 9px; min-width:0; }
+button { background:#243154; color:var(--fg); border:1px solid #3b4d7a; border-radius:6px; padding:7px 12px; cursor:pointer; }
+button:hover { background:#2e3d68; }
+button:disabled { opacity:.5; cursor:wait; }
+button.primary { background:#2f6b4f; border-color:#4f9a73; font-weight:700; }
+.actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+#status, .hint, .meta { color:var(--muted); font-size:12px; white-space:pre-wrap; }
+#status.error { color:var(--bad); }
+.ships-editor { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width:900px) { .ships-editor { grid-template-columns:1fr; } .grid { grid-template-columns:1fr; } }
+.ship-editor { border:1px solid var(--line); border-radius:8px; padding:10px; }
+.ship-editor h2 { margin-bottom:2px; }
+.ship-canvas { width:100%; height:auto; display:block; background:#080c17; border-radius:8px; border:1px solid var(--line); }
+.crew-pool-chips { display:flex; flex-wrap:wrap; gap:5px; max-height:150px; overflow:auto; margin-top:8px; }
+.pool-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 8px 3px 3px; border-radius:99px; background:#1b2a45; border:1px solid #35507a; cursor:grab; font-size:12px; max-width:230px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.portrait { display:inline-block; flex:0 0 auto; border-radius:3px; background:#0a0f1d; background-repeat:no-repeat; image-rendering:pixelated; }
+.pool-chip:hover { background:#253a5f; }
+.room-card { text-align:left; padding:8px; border:1px solid var(--line); background:#10172a; border-radius:7px; cursor:pointer; }
+.room-card.selected { outline:2px solid #7aa2ff; }
+.room-card .name { font-weight:700; }
+.room-card .meta { font-size:11px; }
+.crew-chips { display:flex; gap:4px; flex-wrap:wrap; margin-top:5px; }
+.crew-chip { padding:2px 6px; border-radius:99px; background:#3b2a12; border:1px solid #7a5a2a; color:#ffd166; font-size:11px; cursor:pointer; }
+.crew-chip.selected { outline:2px solid #ffd166; }
+.editor-grid { display:grid; grid-template-columns:repeat(3,minmax(120px,1fr)); gap:8px; align-items:end; }
+.editor-grid label { display:grid; gap:4px; color:var(--muted); font-size:12px; }
+.ai-row { display:grid; grid-template-columns:1.2fr 1fr auto; gap:6px; margin-bottom:6px; }
+.ai-row select { width:100%; }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:8px 0; }
+.stat { background:#0d1424; border:1px solid var(--line); border-radius:6px; padding:6px; }
+.stat b { display:block; font-size:11px; color:var(--muted); }
+.pool-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+#crew-filter { width:220px; }
+#crew-select { min-width:260px; max-width:100%; }
+#viewer { width:100%; height:calc(100vh - 230px); min-height:480px; border:1px solid var(--line); border-radius:10px; background:#080c17; }
+#viewer[hidden] { display:none; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PSS Battle Simulator</h1>
+  <div class="hint">Paste two pixyship builder URLs, load the rooms, then click a room or crew member to inspect and edit its AI.</div>
+</header>
+<main>
+  <section class="panel">
+    <div class="grid">
+      <label for="scenario">Scenario file</label>
+      <div class="pool-row"><input id="scenario" style="flex:1" value="__SCENARIO__"><button type="button" data-browse="scenario">Browse</button></div>
+      <label for="attacker-url">Attacker pixyship URL</label>
+      <input id="attacker-url" value="__ATTACKER_URL__">
+      <label for="defender-url">Defender pixyship URL</label>
+      <input id="defender-url" value="__DEFENDER_URL__">
+      <label for="data-cache">Data cache</label>
+      <div class="pool-row"><input id="data-cache" style="flex:1" value="__DATA_CACHE__"><button type="button" data-browse="data_cache">Browse</button></div>
+      <label for="game-data">Game data (optional)</label>
+      <div class="pool-row"><input id="game-data" style="flex:1" value="__GAME_DATA__"><button type="button" data-browse="game_data">Browse</button></div>
+      <label for="seed">Seed</label>
+      <input id="seed" type="number" min="1" value="__SEED__">
+    </div>
+    <div class="actions">
+      <button id="load" class="primary">Load layouts</button>
+      <button id="run" class="primary">Run battle</button>
+      <span id="status">Ready</span>
+    </div>
+    <p class="hint">Output: __OUTPUT__. P = assigned power, G = generated power. The editor uses Python Lv1 options; actions are filtered by room type and conditions stay global. The scenario file is used when no layout draft is loaded.</p>
+  </section>
+
+  <div class="tabs">
+    <button type="button" class="tab-button active" data-tab="editor">Layout &amp; AI</button>
+    <button type="button" class="tab-button" data-tab="battle">Battle</button>
+  </div>
+
+  <div id="editor-tab">
+    <section class="panel" id="layout-panel" hidden>
+      <div class="ships-editor">
+        <div class="ship-editor"><h2 id="attacker-title">Attacker</h2><div class="rooms" id="attacker-rooms"></div></div>
+        <div class="ship-editor"><h2 id="defender-title">Defender</h2><div class="rooms" id="defender-rooms"></div></div>
+      </div>
+    </section>
+
+    <section class="panel" id="editor-panel" hidden>
+      <div id="editor"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Crew pool</h2>
+      <div class="pool-row">
+        <input id="crew-filter" placeholder="Filter crew">
+        <span id="crew-status" class="meta">Drag a crew chip onto a room, or click it to add to the selected room.</span>
+      </div>
+      <div class="crew-pool-chips" id="crew-pool-chips"></div>
+    </section>
+  </div>
+
+  <div id="battle-tab" hidden>
+    <section class="panel"><iframe id="viewer" title="Battle replay" hidden></iframe></section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const state = { layouts: null, draft: null, selected: null };
+function setStatus(text, error = false) { const el = $("status"); el.textContent = text; el.className = error ? "error" : ""; }
+function showTab(name) {
+  $("editor-tab").hidden = name !== "editor";
+  $("battle-tab").hidden = name !== "battle";
+  document.querySelectorAll("[data-tab]").forEach(button => {
+    button.classList.toggle("active", button.dataset.tab === name);
+  });
+}
+document.querySelectorAll("[data-tab]").forEach(button => {
+  button.addEventListener("click", () => showTab(button.dataset.tab));
+});
+function esc(value) { return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmtStat(value) { return (value / 100).toFixed(2); }
+function config() {
+  return {
+    scenario: $("scenario").value,
+    attacker_url: $("attacker-url").value,
+    defender_url: $("defender-url").value,
+    data_cache: $("data-cache").value,
+    game_data: $("game-data").value,
+    seed: Number($("seed").value),
+  };
+}
+function sideLabel(side) { return side === "attacker" ? "Attacker" : "Defender"; }
+function roomByKey(side, key) { return state.layouts && state.layouts[side].rooms.find(r => r.key === key); }
+function draftRoom(side, key) {
+  if (!state.draft[side].rooms[key]) state.draft[side].rooms[key] = { power: 0, ammo: 0, ai: [] };
+  return state.draft[side].rooms[key];
+}
+function crewDesign(id) { return state.layouts.crews.find(c => c.id === id); }
+
+const ROOM_COLORS = {Laser:"#e05a6a",Cannon:"#e05a6a",Missile:"#f08a4b",Shield:"#5aa9e6",Reactor:"#ffd166",Command:"#b48cff",Bridge:"#b48cff",Bedroom:"#6ee7a8",Storage:"#8c9ab8",Mineral:"#8c9ab8",Gas:"#8c9ab8",Armor:"#4a5678",Wall:"#4a5678",Lift:"#2f3b5c",AntiCraft:"#5aa9e6",Medical:"#6ee7a8",Android:"#b48cff"};
+
+function shipEditorSvg(side) {
+  const data = state.layouts[side];
+  const hull = data.hull;
+  const mirror = side === "defender";
+  const cols = hull.columns, rows = hull.rows, cell = 18;
+  let out = `<svg class="ship-canvas" viewBox="0 0 ${cols * cell} ${rows * cell}" role="img" aria-label="${side} layout">`;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    if (hull.mask[y * cols + x] === "1") {
+      const mx = mirror ? cols - 1 - x : x;
+      out += `<rect x="${mx*cell}" y="${y*cell}" width="${cell}" height="${cell}" fill="#0f1626" stroke="#1b2540" stroke-width="0.5"/>`;
+      const edge = "#3d527a";
+      if (y === 0 || hull.mask[(y-1)*cols+x] !== "1") out += `<line x1="${mx*cell}" y1="${y*cell}" x2="${(mx+1)*cell}" y2="${y*cell}" stroke="${edge}" stroke-width="1.2"/>`;
+      if (y === rows-1 || hull.mask[(y+1)*cols+x] !== "1") out += `<line x1="${mx*cell}" y1="${(y+1)*cell}" x2="${(mx+1)*cell}" y2="${(y+1)*cell}" stroke="${edge}" stroke-width="1.2"/>`;
+      const leftMaskX = mirror ? x+1 : x-1;
+      if (leftMaskX < 0 || leftMaskX >= cols || hull.mask[y*cols+leftMaskX] !== "1") out += `<line x1="${mx*cell}" y1="${y*cell}" x2="${mx*cell}" y2="${(y+1)*cell}" stroke="${edge}" stroke-width="1.2"/>`;
+      const rightMaskX = mirror ? x-1 : x+1;
+      if (rightMaskX < 0 || rightMaskX >= cols || hull.mask[y*cols+rightMaskX] !== "1") out += `<line x1="${(mx+1)*cell}" y1="${y*cell}" x2="${(mx+1)*cell}" y2="${(y+1)*cell}" stroke="${edge}" stroke-width="1.2"/>`;
+    }
+  }
+  const nameTotals = {};
+  for (const member of state.draft[side].crew) {
+    const design = crewDesign(member.design_id);
+    const base = (design ? design.name : "?").slice(0, 2);
+    nameTotals[base] = (nameTotals[base] || 0) + 1;
+  }
+  const nameSeen = {};
+  for (const room of data.rooms) {
+    const selected = state.selected && state.selected.kind === "room" && state.selected.side === side && state.selected.key === room.key;
+    const x = (mirror ? cols - (room.x + room.width) : room.x) * cell;
+    const y = room.y * cell;
+    const color = ROOM_COLORS[room.type] || "#6b7894";
+    out += `<g class="room-hit" data-room-side="${side}" data-room-key="${esc(room.key)}">`;
+    out += `<title>${esc(room.short_name)}: click to edit room AI</title>`;
+    out += `<rect x="${x+2}" y="${y+2}" width="${room.width*cell-4}" height="${room.height*cell-4}" rx="3" fill="${color}" fill-opacity=".78" stroke="${selected ? "#7aa2ff" : "#dbe4ff"}" stroke-width="${selected ? 2 : 1}" stroke-opacity=".8"/>`;
+    if (room.type === "Lift" && room.sprite && room.sprite.url) {
+      out += `<svg x="${x}" y="${y}" width="${room.width*cell}" height="${room.height*cell}" viewBox="${room.sprite.x} ${room.sprite.y} ${room.sprite.width} ${room.sprite.height}" preserveAspectRatio="xMidYMid slice"><image href="${room.sprite.url}" x="0" y="0"/></svg>`;
+    } else {
+      const roomLabel = room.short_name;
+      out += `<text x="${x+room.width*cell/2}" y="${y+cell*.95}" text-anchor="middle" font-size="9" fill="#07101f" font-weight="700">${esc(roomLabel)}</text>`;
+      if (room.power_gen > 0 || room.power_use > 0) {
+        const powerLabel = room.power_gen > 0 ? "G" + room.power_gen : "P" + room.power_use;
+        out += `<text x="${x+4}" y="${y+room.height*cell-5}" font-size="8" fill="#0b1020">${powerLabel}</text>`;
+      }
+    }
+    const crew = state.draft[side].crew.map((member, index) => ({ member, index })).filter(x => x.member.room === room.key);
+    crew.forEach((entry, slot) => {
+      const design = crewDesign(entry.member.design_id);
+      const base = (design ? design.name : "?").slice(0, 2);
+      const label = nameTotals[base] > 1 ? base + (++nameSeen[base]) : base;
+      const cx = x + room.width*cell - 10 - (slot % 2) * 16;
+      const cy = y + room.height*cell - 8 - Math.floor(slot / 2) * 16;
+      const selectedCrew = state.selected && state.selected.kind === "crew" && state.selected.side === side && state.selected.index === entry.index;
+      out += `<g class="crew-hit" data-crew-side="${side}" data-crew-index="${entry.index}">`;
+      out += `<title>${esc(design ? design.name : "Crew")}: click for stats and AI</title>`;
+      if (design && design.portrait && design.portrait.url) {
+        const p = design.portrait;
+        out += `<svg x="${cx-8}" y="${cy-8}" width="16" height="16" viewBox="${p.x} ${p.y} ${p.width} ${p.height}" preserveAspectRatio="xMidYMid slice"><image href="${p.url}" x="0" y="0"/></svg>`;
+        out += `<circle cx="${cx}" cy="${cy}" r="8" fill="none" stroke="${selectedCrew ? "#7aa2ff" : "#ffd166"}"/>`;
+      } else {
+        out += `<circle cx="${cx}" cy="${cy}" r="4" fill="${selectedCrew ? "#7aa2ff" : "#ffd166"}" stroke="#0b1020"/>`;
+        out += `<text x="${cx}" y="${cy+2}" text-anchor="middle" font-size="5" fill="#0b1020" font-weight="700">${esc(label)}</text>`;
+      }
+      out += "</g>";
+    });
+    out += "</g>";
+  }
+  return out + "</svg>";
+}
+
+function renderLayouts() {
+  if (!state.layouts) return;
+  for (const side of ["attacker", "defender"]) {
+    const data = state.layouts[side];
+    const title = `${sideLabel(side)} · ${data.hull.name} · Level ${data.hull.level} · ${(data.hull.hp / 100).toFixed(2)} HP · ${data.rooms.length} rooms`;
+    $(`${side}-title`).textContent = title;
+    $(`${side}-rooms`).innerHTML = shipEditorSvg(side);
+  }
+  $("layout-panel").hidden = false;
+}
+
+function aiRows(commands, conditions, actions, prefix, index = 0) {
+  if (!actions.length) return '<div class="hint">No compatible actions for this scope.</div>';
+  return commands.map((command, i) => {
+    const conditionOptions = conditions.map(c => `<option value="${c.id}"${c.id === command.condition ? " selected" : ""}>${esc(c.name)}</option>`).join("");
+    const actionOptions = actions.map(a => `<option value="${a.id}"${a.id === command.action ? " selected" : ""}>${esc(a.name)}</option>`).join("");
+    return `<div class="ai-row">
+      <select data-ai-condition data-prefix="${prefix}" data-index="${i}">${conditionOptions}</select>
+      <select data-ai-action data-prefix="${prefix}" data-index="${i}">${actionOptions}</select>
+      <button type="button" data-remove-ai data-prefix="${prefix}" data-index="${i}">Remove</button>
+    </div>`;
+  }).join("");
+}
+
+function renderEditor() {
+  const sel = state.selected;
+  const host = $("editor");
+  if (!sel || !state.layouts) { $("editor-panel").hidden = true; return; }
+  $("editor-panel").hidden = false;
+  if (sel.kind === "room") {
+    const room = roomByKey(sel.side, sel.key);
+    const dice = state.draft[sel.side].rooms[sel.key] || draftRoom(sel.side, sel.key);
+    const crew = state.draft[sel.side].crew.map((member, index) => ({ member, index })).filter(x => x.member.room === sel.key);
+    const chips = crew.map(x => {
+      const design = crewDesign(x.member.design_id);
+      return `<button type="button" class="crew-chip" data-editor-crew-side="${sel.side}" data-editor-crew-index="${x.index}">${esc(design ? design.name : "Crew")} · L${x.member.level}</button>`;
+    }).join(" ") || '<span class="hint">No crew in this room.</span>';
+    const powerMarkup = room.power_gen > 0
+      ? `<div class="stat"><b>Generates</b>${room.power_gen}</div>`
+      : room.power_use > 0
+        ? `<label>Power <input type="number" min="0" max="${room.power_use}" value="${dice.power}" data-room-power></label>`
+        : `<div class="stat"><b>Power</b>none</div>`;
+    const ammoMarkup = room.type === "Missile" || room.type === "StationMissile"
+      ? `<label>Ammo <input type="number" min="0" value="${dice.ammo}" data-room-ammo></label>`
+      : `<div></div>`;
+    const statsMarkup = `<div class="stats">
+      <div class="stat"><b>HP</b>${(room.hp / 100).toFixed(2)}</div>
+      <div class="stat"><b>Armor</b>${room.armor.toFixed(2)}</div>
+      <div class="stat"><b>Power</b>${room.power_gen > 0 ? "G" + room.power_gen : room.power_use}</div>
+      <div class="stat"><b>Reload</b>${room.reload_frames ? (room.reload_frames / 40).toFixed(2) + " s" : "none"}</div>
+    </div>`;
+    const aiMarkup = room.ai_enabled
+      ? `<h3>Room AI</h3>
+         <div>${aiRows(dice.ai, state.layouts.conditions, room.actions, "room")}</div>
+         <button type="button" id="add-room-ai">Add room AI command</button>
+         <div class="hint">Weapons need assigned power to fire; more power can change reload speed.</div>`
+      : `<h3>Room AI</h3><div class="meta">This room type cannot use AI.</div>`;
+    host.innerHTML = `<h2>${esc(sideLabel(sel.side))} · ${esc(room.short_name)} <span class="meta">(${esc(room.type)} · ${esc(room.key)})</span></h2>
+      <div class="editor-grid">${powerMarkup}${ammoMarkup}<div></div></div>
+      ${statsMarkup}
+      ${aiMarkup}
+      <h3>Crew in this room</h3>
+      <div>${chips}</div>`;
+    return;
+  }
+  const member = state.draft[sel.side].crew[sel.index];
+  if (!member) { state.selected = null; return renderEditor(); }
+  const design = crewDesign(member.design_id);
+  const stats = member.stats || (design && design.stats) || {};
+  const stat = (label, key) => `<div class="stat"><b>${label}</b>${fmtStat(stats[key] || 0)}</div>`;
+  host.innerHTML = `<h2>${esc(sideLabel(sel.side))} · ${esc(design ? design.name : "Crew")} <span class="meta">Level ${member.level} / ${design ? design.max_level : "?"}</span></h2>
+    <div class="meta">${design && design.portrait && design.portrait.url ? `<span class="portrait" style="width:${design.portrait.width}px;height:${design.portrait.height}px;background-image:url('${esc(design.portrait.url)}');background-position:-${design.portrait.x}px -${design.portrait.y}px;vertical-align:middle"></span> ` : ""}Room: ${esc(member.room)} · Ability: ${esc(design ? design.ability : "")}</div>
+    <div class="stats">${stat("HP","hp")}${stat("ATK","attack")}${stat("RPR","repair")}${stat("WPN","weapon")}${stat("SCI","science")}${stat("PLT","pilot")}${stat("ENG","engine")}${stat("ABL","ability")}</div>
+    <div class="editor-grid"><label>Level <input type="number" min="1" max="${design ? design.max_level : 40}" value="${member.level}" data-crew-level></label><div></div><div></div></div>
+    <h3>Crew AI</h3>
+    <div>${aiRows(member.ai, state.layouts.crew_conditions, state.layouts.crew_actions, "crew")}</div>
+    <button type="button" id="add-crew-ai">Add crew AI command</button>
+    <div style="margin-top:12px"><button type="button" id="remove-crew">Remove crew</button></div>`;
+}
+
+function renderCrewPool() {
+  if (!state.layouts) return;
+  const filter = $("crew-filter").value.toLowerCase();
+  const matches = state.layouts.crews
+    .filter(c => !filter || c.name.toLowerCase().includes(filter));
+  const shown = matches.slice(0, 80);
+  $("crew-pool-chips").innerHTML = shown
+    .map(c => {
+      const p = c.portrait;
+      const portrait = p && p.url
+        ? `<span class="portrait" style="width:${p.width}px;height:${p.height}px;background-image:url('${esc(p.url)}');background-position:-${p.x}px -${p.y}px"></span>`
+        : "";
+      return `<span class="pool-chip" draggable="true" data-crew-design="${c.id}" title="${esc(c.ability)}">${portrait}${esc(c.name)} · ${esc(c.ability)}</span>`;
+    })
+    .join("");
+  $("crew-status").textContent = matches.length > shown.length
+    ? `${shown.length} of ${matches.length} crew shown; filter to narrow.`
+    : `${matches.length} crew shown. Drag or click to add.`;
+}
+
+async function loadLayouts() {
+  const api = window.pywebview && window.pywebview.api;
+  if (!api) return setStatus("pywebview API is not available.", true);
+  setStatus("Loading layouts...");
+  const result = await api.scan_layouts(config());
+  if (!result.ok) return setStatus("Error: " + result.error, true);
+  state.layouts = result;
+  state.draft = {
+    attacker: { builder_url: result.attacker.builder_url, rooms: {}, crew: [] },
+    defender: { builder_url: result.defender.builder_url, rooms: {}, crew: [] },
+  };
+  for (const side of ["attacker", "defender"]) {
+    for (const room of result[side].rooms) {
+      const saved = (result[side].draft_rooms || {})[room.key] || {};
+      state.draft[side].rooms[room.key] = {
+        power: saved.power || 0,
+        ammo: saved.ammo || 0,
+        ai: saved.ai || [],
+      };
+    }
+    state.draft[side].crew = (result[side].draft_crew || []).map(member => {
+      const design = crewDesign(member.design_id);
+      return { ...member, stats: design ? design.stats : {} };
+    });
+  }
+  state.selected = { kind: "room", side: "attacker", key: result.attacker.rooms[0].key };
+  renderLayouts();
+  renderCrewPool();
+  renderEditor();
+  $("viewer").hidden = true;
+  setStatus(`Loaded ${result.attacker.hull.name} (L${result.attacker.hull.level}) vs ${result.defender.hull.name} (L${result.defender.hull.level}).`);
+}
+
+async function runBattle() {
+  const api = window.pywebview && window.pywebview.api;
+  if (!api) return setStatus("pywebview API is not available.", true);
+  $("run").disabled = true;
+  $("viewer").hidden = true;
+  setStatus("Running battle...");
+  try {
+    const payload = config();
+    if (state.draft) payload.draft = state.draft;
+    const result = await api.run_battle(payload);
+    if (!result.ok) return setStatus("Error: " + result.error, true);
+    $("viewer").src = result.visualizer + "?v=" + Date.now();
+    $("viewer").hidden = false;
+    showTab("battle");
+    setStatus(result.summary);
+  } finally {
+    $("run").disabled = false;
+  }
+}
+
+function addCrewToRoom(designId, side, key) {
+  const design = crewDesign(Number(designId));
+  if (!design || !side || !key) return;
+  const member = {
+    design_id: design.id,
+    level: 1,
+    room: key,
+    equipment: [],
+    ai: [],
+    stats: design.stats,
+  };
+  state.draft[side].crew.push(member);
+  state.selected = { kind: "crew", side, index: state.draft[side].crew.length - 1 };
+  renderLayouts();
+  renderEditor();
+  setStatus(`Added ${design.name} to ${side} room ${key}.`);
+}
+
+document.querySelectorAll("[data-browse]").forEach(button => {
+  button.addEventListener("click", async () => {
+    const api = window.pywebview && window.pywebview.api;
+    if (!api) return;
+    const path = await api.browse(button.dataset.browse);
+    if (path) $(button.dataset.browse.replace("_", "-")).value = path;
+  });
+});
+$("load").addEventListener("click", loadLayouts);
+$("run").addEventListener("click", runBattle);
+$("crew-filter").addEventListener("input", renderCrewPool);
+$("crew-pool-chips").addEventListener("click", event => {
+  const chip = event.target.closest("[data-crew-design]");
+  if (!chip) return;
+  if (!state.selected || state.selected.kind !== "room") {
+    setStatus("Select a room first.", true);
+    return;
+  }
+  addCrewToRoom(chip.dataset.crewDesign, state.selected.side, state.selected.key);
+});
+$("crew-pool-chips").addEventListener("dragstart", event => {
+  const chip = event.target.closest("[data-crew-design]");
+  if (!chip) return;
+  event.dataTransfer.setData("text/plain", chip.dataset.crewDesign);
+  event.dataTransfer.effectAllowed = "copy";
+});
+$("layout-panel").addEventListener("dragover", event => event.preventDefault());
+$("layout-panel").addEventListener("drop", event => {
+  event.preventDefault();
+  const room = event.target.closest("[data-room-side]");
+  const designId = event.dataTransfer.getData("text/plain");
+  if (!room || !designId) return;
+  addCrewToRoom(designId, room.dataset.roomSide, room.dataset.roomKey);
+});
+$("layout-panel").addEventListener("click", event => {
+  const crew = event.target.closest("[data-crew-side]");
+  if (crew) {
+    state.selected = { kind: "crew", side: crew.dataset.crewSide, index: Number(crew.dataset.crewIndex) };
+    renderLayouts(); renderEditor(); return;
+  }
+  const room = event.target.closest("[data-room-side]");
+  if (room) {
+    state.selected = { kind: "room", side: room.dataset.roomSide, key: room.dataset.roomKey };
+    renderLayouts(); renderEditor();
+  }
+});
+$("editor").addEventListener("change", async event => {
+  const sel = state.selected;
+  if (!sel) return;
+  if (sel.kind === "room") {
+    const dice = draftRoom(sel.side, sel.key);
+    if (event.target.matches("[data-room-power]")) dice.power = Number(event.target.value);
+    if (event.target.matches("[data-room-ammo]")) dice.ammo = Number(event.target.value);
+    if (event.target.matches("[data-ai-condition]")) dice.ai[Number(event.target.dataset.index)].condition = Number(event.target.value);
+    if (event.target.matches("[data-ai-action]")) dice.ai[Number(event.target.dataset.index)].action = Number(event.target.value);
+  } else {
+    const member = state.draft[sel.side].crew[sel.index];
+    if (event.target.matches("[data-ai-condition]")) member.ai[Number(event.target.dataset.index)].condition = Number(event.target.value);
+    if (event.target.matches("[data-ai-action]")) member.ai[Number(event.target.dataset.index)].action = Number(event.target.value);
+    if (event.target.matches("[data-crew-level]")) {
+      const level = Number(event.target.value);
+      const api = window.pywebview && window.pywebview.api;
+      if (api) {
+        const result = await api.crew_stats({ design_id: member.design_id, level, data_cache: $("data-cache").value });
+        if (result.ok) { member.level = level; member.stats = result.stats; renderEditor(); }
+      }
+    }
+  }
+});
+$("editor").addEventListener("click", event => {
+  const sel = state.selected;
+  if (!sel) return;
+  if (event.target.id === "add-room-ai" && sel.kind === "room") {
+    const room = roomByKey(sel.side, sel.key);
+    if (!room.actions.length || !state.layouts.conditions.length) return;
+    draftRoom(sel.side, sel.key).ai.push({ condition: state.layouts.conditions[0].id, action: room.actions[0].id });
+    renderEditor();
+  }
+  if (event.target.id === "add-crew-ai" && sel.kind === "crew") {
+    const member = state.draft[sel.side].crew[sel.index];
+    if (!state.layouts.crew_actions.length || !state.layouts.crew_conditions.length) return;
+    member.ai.push({ condition: state.layouts.crew_conditions[0].id, action: state.layouts.crew_actions[0].id });
+    renderEditor();
+  }
+  if (event.target.matches("[data-remove-ai]")) {
+    const index = Number(event.target.dataset.index);
+    if (event.target.dataset.prefix === "room" && sel.kind === "room") draftRoom(sel.side, sel.key).ai.splice(index, 1);
+    if (event.target.dataset.prefix === "crew" && sel.kind === "crew") state.draft[sel.side].crew[sel.index].ai.splice(index, 1);
+    renderEditor();
+  }
+  if (event.target.id === "remove-crew" && sel.kind === "crew") {
+    state.draft[sel.side].crew.splice(sel.index, 1);
+    state.selected = null;
+    renderLayouts(); renderEditor();
+  }
+  const chip = event.target.closest("[data-editor-crew-index]");
+  if (chip) {
+    state.selected = { kind: "crew", side: chip.dataset.editorCrewSide, index: Number(chip.dataset.editorCrewIndex) };
+    renderLayouts(); renderEditor();
+  }
+});
+renderCrewPool();
+</script>
+</body>
+</html>

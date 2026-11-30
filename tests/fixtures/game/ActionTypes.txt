@@ -1,0 +1,1 @@
+<ActionTypes version="1"><ActionType ActionTypeId="3" ActionTypeName="Increase Power By 1" ActionTypeCategory="SetPower" ActionTypeKey="IncreasePowerBy1" ActionTypeParameterValue="1" /><ActionType ActionTypeId="6" ActionTypeName="Target Enemy Shield Room" ActionTypeCategory="Target" ActionTypeKey="TargetEnemyShields" ActionTypeParameterValue="0" /></ActionTypes>

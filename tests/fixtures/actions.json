@@ -1,0 +1,102 @@
+{
+  "3": {
+    "id": 3,
+    "name": "Increase Power By 1",
+    "category": "SetPower",
+    "key": "IncreasePowerBy1",
+    "parameter_value": 1,
+    "required_research": 0,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "6": {
+    "id": 6,
+    "name": "Target Enemy Shield Room",
+    "category": "Target",
+    "key": "TargetEnemyShields",
+    "parameter_value": 0,
+    "required_research": 0,
+    "room_type": "Shield",
+    "room_category": "None"
+  },
+  "21": {
+    "id": 21,
+    "name": "Target Random Enemy Room",
+    "category": "Target",
+    "key": "TargetRandomEnemyRoom",
+    "parameter_value": 0,
+    "required_research": 0,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "29": {
+    "id": 29,
+    "name": "Target Condition Room",
+    "category": "Target",
+    "key": "TargetConditionRoom",
+    "parameter_value": 0,
+    "required_research": 0,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "34": {
+    "id": 34,
+    "name": "Use Special Power",
+    "category": "UseSpecialPower",
+    "key": "UseSpecialPower",
+    "parameter_value": 1,
+    "required_research": 0,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "58": {
+    "id": 58,
+    "name": "Do Not Use Special Power",
+    "category": "UseSpecialPower",
+    "key": "DoNotUseSpecialPower",
+    "parameter_value": 0,
+    "required_research": 0,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "85": {
+    "id": 85,
+    "name": "Skip Next Power Action",
+    "category": "SetPower",
+    "key": "SkipSetPower",
+    "parameter_value": 1,
+    "required_research": 213,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "86": {
+    "id": 86,
+    "name": "Skip Next Target Action",
+    "category": "Target",
+    "key": "SkipSetTarget",
+    "parameter_value": 1,
+    "required_research": 213,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "87": {
+    "id": 87,
+    "name": "Skip Next Ammo Action",
+    "category": "SetItem",
+    "key": "SkipSetItem",
+    "parameter_value": 1,
+    "required_research": 213,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "88": {
+    "id": 88,
+    "name": "Skip Next Special Power Action",
+    "category": "UseSpecialPower",
+    "key": "SkipSpecialPower",
+    "parameter_value": 1,
+    "required_research": 213,
+    "room_type": "None",
+    "room_category": "None"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "1": {
+    "id": 1,
+    "name": "None",
+    "category": "None",
+    "comparison": "Higher",
+    "parameter_value": 0,
+    "required_research": 0,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "18": {
+    "id": 18,
+    "name": "Enemy Ship has Shields",
+    "category": "EnemyShip",
+    "comparison": "HigherPercentage",
+    "parameter_value": 0,
+    "required_research": 0,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "33": {
+    "id": 33,
+    "name": "Friendly Room HP < 100%",
+    "category": "YourRoom",
+    "comparison": "LowerPercentage",
+    "parameter_value": 100,
+    "required_research": 0,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "53": {
+    "id": 53,
+    "name": "Current HP <= 50%",
+    "category": "Current",
+    "comparison": "LowerOrEqualPercentage",
+    "parameter_value": 50,
+    "required_research": 94,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "54": {
+    "id": 54,
+    "name": "Current HP <= 25%",
+    "category": "Current",
+    "comparison": "LowerOrEqualPercentage",
+    "parameter_value": 25,
+    "required_research": 95,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "69": {
+    "id": 69,
+    "name": "Target Room HP < 100%",
+    "category": "TargetRoom",
+    "comparison": "LowerPercentage",
+    "parameter_value": 100,
+    "required_research": 96,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "70": {
+    "id": 70,
+    "name": "Target Room Has Enemy Crew",
+    "category": "TargetRoom",
+    "comparison": "Higher",
+    "parameter_value": 0,
+    "required_research": 96,
+    "room_type": "None",
+    "room_category": "None"
+  },
+  "74": {
+    "id": 74,
+    "name": "Target Room Destroyed",
+    "category": "TargetRoom",
+    "comparison": "Higher",
+    "parameter_value": 0,
+    "required_research": 96,
+    "room_type": "None",
+    "room_category": "None"
+  }
+}

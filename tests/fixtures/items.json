@@ -1,0 +1,18 @@
+{
+  "1": {
+    "id": 1,
+    "name": "Test Weapon",
+    "type": "Equipment",
+    "slot": "Weapon",
+    "enhancement": "weapon",
+    "bonus": 5.0
+  },
+  "2": {
+    "id": 2,
+    "name": "Test HP",
+    "type": "Equipment",
+    "slot": "Body",
+    "enhancement": "hp",
+    "bonus": 5.0
+  }
+}

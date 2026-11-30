@@ -1,0 +1,1 @@
+<RoomDesigns version="1"><RoomDesign RoomDesignId="1" RoomName="Bridge Lv1" RoomShortName="BRD:1" RoomType="Bridge" Level="1" MinShipLevel="1" DefaultDefenceBonus="400" MaxSystemPower="0" MaxPowerGenerated="0" ReloadTime="0" Columns="3" Rows="2" Capacity="11" /></RoomDesigns>

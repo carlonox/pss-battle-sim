@@ -1,0 +1,12 @@
+services:
+  battle-viewer:
+    build:
+      context: .
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"
+    volumes:
+      - ./out/docker:/app/out/docker
+    environment:
+      SCENARIO: ${SCENARIO:-scenarios/level4-smoke.json}
+      SEED: ${SEED:-12345}
+      PORT: ${PORT:-8080}

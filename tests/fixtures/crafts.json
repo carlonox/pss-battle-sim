@@ -1,0 +1,53 @@
+{
+  "1": {
+    "id": 1,
+    "name": "Interceptor Lv1",
+    "hp": 3,
+    "flight_speed": 7,
+    "attack_distance": 100,
+    "attack_range": 500,
+    "reload": 180,
+    "cooldown": 0,
+    "sprite_id": 32599,
+    "missile_design_id": 47,
+    "volley": 1,
+    "volley_delay": 0,
+    "attack_type": "Fighter",
+    "target_type": "Single",
+    "pathing_type": "Attack"
+  },
+  "41": {
+    "id": 41,
+    "name": "Scout Fighter Lv1",
+    "hp": 3,
+    "flight_speed": 5,
+    "attack_distance": 150,
+    "attack_range": 500,
+    "reload": 140,
+    "cooldown": 0,
+    "sprite_id": 36019,
+    "missile_design_id": 105,
+    "volley": 1,
+    "volley_delay": 0,
+    "attack_type": "Default",
+    "target_type": "Single",
+    "pathing_type": "Attack"
+  },
+  "67": {
+    "id": 67,
+    "name": "Big Flying Rocket",
+    "hp": 12,
+    "flight_speed": 16,
+    "attack_distance": 0,
+    "attack_range": 0,
+    "reload": 1000,
+    "cooldown": 0,
+    "sprite_id": 2157,
+    "missile_design_id": 128,
+    "volley": 1,
+    "volley_delay": 0,
+    "attack_type": "Kamikaze",
+    "target_type": "Single",
+    "pathing_type": "Attack"
+  }
+}

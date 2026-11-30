@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+data/cache/
+*.log
+
+.superpowers/
+build/
+dist/
+*.spec
+
+## Cleanup
+out/
+
+.backups/
+docs/HANDOFF-*.md

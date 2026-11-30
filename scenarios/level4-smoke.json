@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "seed": 12345,
+  "max_frames": 7200,
+  "attacker": {
+    "builder_url": "https://pixyship.com/builder?ship=12&rooms=3,3,82-6,3,6-9,3,5-12,4,249-12,5,250-12,6,251-12,7,252-12,8,253-6,7,8-9,7,13-13,7,38-16,7,20",
+    "rooms": {
+      "6,3": {
+        "power": 2,
+        "ai": [
+          {
+            "condition": 1,
+            "action": 21
+          }
+        ]
+      },
+      "6,7": {
+        "power": 2
+      },
+      "9,7": {
+        "power": 0
+      },
+      "13,7": {
+        "power": 0
+      }
+    },
+    "crew": [
+      {
+        "design_id": 1,
+        "level": 1,
+        "room": "6,3",
+        "equipment": [],
+        "ai": [
+          {
+            "condition": 1,
+            "action": 34
+          }
+        ]
+      },
+      {
+        "design_id": 2,
+        "level": 1,
+        "room": "6,7",
+        "equipment": [],
+        "ai": [
+          {
+            "condition": 52,
+            "action": 60
+          },
+          {
+            "condition": 1,
+            "action": 21
+          }
+        ]
+      },
+      {
+        "design_id": 3,
+        "level": 1,
+        "room": "9,7",
+        "equipment": [],
+        "ai": [
+          {
+            "condition": 33,
+            "action": 29
+          },
+          {
+            "condition": 1,
+            "action": 34
+          }
+        ]
+      }
+    ]
+  },
+  "defender": {
+    "builder_url": "https://pixyship.com/builder?ship=12&rooms=3,3,82-6,3,6-9,3,5-12,4,249-12,5,250-12,6,251-12,7,252-12,8,253-6,7,8-9,7,13-13,7,38-16,7,20",
+    "rooms": {
+      "6,3": {
+        "power": 2,
+        "ai": [
+          {
+            "condition": 1,
+            "action": 21
+          }
+        ]
+      },
+      "6,7": {
+        "power": 2
+      },
+      "9,7": {
+        "power": 0
+      },
+      "13,7": {
+        "power": 0
+      }
+    },
+    "crew": [
+      {
+        "design_id": 1,
+        "level": 1,
+        "room": "6,3",
+        "equipment": [],
+        "ai": [
+          {
+            "condition": 1,
+            "action": 34
+          }
+        ]
+      },
+      {
+        "design_id": 2,
+        "level": 1,
+        "room": "6,7",
+        "equipment": [],
+        "ai": [
+          {
+            "condition": 52,
+            "action": 60
+          },
+          {
+            "condition": 1,
+            "action": 21
+          }
+        ]
+      },
+      {
+        "design_id": 3,
+        "level": 1,
+        "room": "9,7",
+        "equipment": [],
+        "ai": [
+          {
+            "condition": 33,
+            "action": 29
+          },
+          {
+            "condition": 1,
+            "action": 34
+          }
+        ]
+      }
+    ]
+  }
+}

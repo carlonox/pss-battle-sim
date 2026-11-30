@@ -1,0 +1,1 @@
+<CharacterDesigns version="1"><CharacterDesign CharacterDesignId="1" CharacterDesignName="Laura" MaxCharacterLevel="40" Hp="2" FinalHp="6" Attack="1" FinalAttack="1.9" Repair="1" FinalRepair="1.7" Weapon="1" FinalWeapon="4" Science="1" FinalScience="7" Pilot="0" FinalPilot="18" Engine="1" FinalEngine="3" Ability="240" FinalAbility="460" FireResistance="1" /></CharacterDesigns>
