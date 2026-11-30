@@ -33,9 +33,9 @@ CRAFT_SPRITE_URLS = {
     41: "https://pixelstarships.s3.amazonaws.com/7331.png",
 }
 MISSILE_SPRITE_URLS = {
-    47: "https://pixelstarships.s3.amazonaws.com/688.png",
-    105: "https://pixelstarships.s3.amazonaws.com/688.png",
-    49: "https://pixelstarships.s3.amazonaws.com/688.png",
+    47: "https://pixyship.com/sprites/1557.png",
+    105: "https://pixyship.com/sprites/1557.png",
+    49: "https://pixyship.com/sprites/1557.png",
 }
 
 

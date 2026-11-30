@@ -167,9 +167,9 @@ function applyEvent(e) {
     const target = roomOf(enemy, e.target);
     if (target) {
       if (typeof e.data.room_hp === "number") target.hp = e.data.room_hp;
-      if (typeof e.data.hull_hp === "number") enemy.hull = e.data.hull_hp;
-      if (typeof e.data.shield_hp === "number") enemy.shield = e.data.shield_hp;
     }
+    if (typeof e.data.hull_hp === "number") enemy.hull = e.data.hull_hp;
+    if (typeof e.data.shield_hp === "number") enemy.shield = e.data.shield_hp;
     const hitCraft = (ship.crafts || []).find(c => c.instance_id === e.data.craft);
     if (hitCraft) { hitCraft.lastHit = frame; hitCraft.hitTarget = e.target; }
   } else if (e.type === "aa_fire") {
@@ -325,7 +325,7 @@ function shipSvg(side) {
     const orbit = (craft.attack_distance || 0) + 50;
     const speed = Math.max(1, craft.speed || 5);
     const travel = Math.max(1, (craft.start_distance - orbit) / speed);
-    if (frame - (craft.launch_frame || 0) < travel) continue;
+    const elapsed = frame - (craft.launch_frame || 0);
     const cx = w / 2, cy = h / 2;
     // Orbit radius follows 50 + AttackDistance: Scout (150) sits inside a
     // Corsair (200) by 50 client units, matching the game replay.
@@ -333,15 +333,23 @@ function shipSvg(side) {
     const rx = w * 0.58 * orbitScale;
     const ry = (h * 0.78 + 18) * orbitScale;
     const angle = frame * 0.018 + i * 2.4;
-    const x = cx + Math.cos(angle) * rx;
-    const y = cy + Math.sin(angle) * ry;
-    const heading = Math.atan2(Math.cos(angle) * ry, -Math.sin(angle) * rx) * 180 / Math.PI;
+    const orbitX = cx + Math.cos(angle) * rx;
+    const orbitY = cy + Math.sin(angle) * ry;
+    let x = orbitX, y = orbitY, heading = Math.atan2(Math.cos(angle) * ry, -Math.sin(angle) * rx) * 180 / Math.PI;
+    if (elapsed < travel) {
+      const entryX = mirror ? 0 : w;
+      const t = Math.max(0, Math.min(1, elapsed / travel));
+      x = entryX + (orbitX - entryX) * t;
+      y = (h/2) + (orbitY - h/2) * t;
+      heading = Math.atan2(orbitY - h/2, orbitX - entryX) * 180 / Math.PI;
+    }
     const sprite = craft.sprite_url || (craft.sprite_id ? `https://pixyship.com/sprites/${craft.sprite_id}.png` : "");
     if (sprite) {
       out += `<image href="${esc(sprite)}" x="${x-9}" y="${y-9}" width="18" height="18" preserveAspectRatio="xMidYMid meet" transform="rotate(${heading} ${x} ${y})"/>`;
     } else {
       out += `<circle cx="${x}" cy="${y}" r="5" fill="#ffd166" stroke="#07101f"/>`;
     }
+    if (elapsed < travel) continue;
     const ratio = craft.max_hp > 0 ? Math.max(0, Math.min(1, craft.hp / craft.max_hp)) : 0;
     out += `<rect x="${x-8}" y="${y+10}" width="16" height="2" fill="#2b2f3d"/>`;
     out += `<rect x="${x-8}" y="${y+10}" width="${16*ratio}" height="2" fill="#ffd166"/>`;
@@ -358,7 +366,7 @@ function shipSvg(side) {
     if (craft.lastAA >= 0 && frame - craft.lastAA < 12) {
       const aaRoom = s.rooms[craft.aaRoom];
       if (aaRoom) {
-        const ax = (mirror ? w - (aaRoom.x + aaRoom.width/2) : aaRoom.x + aaRoom.width/2) * cell;
+        const ax = mirror ? w - (aaRoom.x + aaRoom.width/2) * cell : (aaRoom.x + aaRoom.width/2) * cell;
         const ay = (aaRoom.y + aaRoom.height/2) * cell;
         out += `<line x1="${ax}" y1="${ay}" x2="${x}" y2="${y}" stroke="#ff9db1" stroke-width="1.6" stroke-opacity=".8"/>`;
         if (craft.aaSprite) out += `<image href="${esc(craft.aaSprite)}" x="${(ax+x)/2-14}" y="${(ay+y)/2-4}" width="28" height="8" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 0 3px #ff7a90)"/>`;
