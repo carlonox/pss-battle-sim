@@ -35,7 +35,9 @@ def use_ability(
         # state the crew cannot reach an enemy room.
         if not crew.on_enemy_ship:
             return []
-        target = enemy.rooms.get(crew.target_room_instance_id or "")
+        # The hack is local to the room the crew currently occupies on the
+        # enemy ship; it cannot be aimed remotely from the allied ship.
+        target = enemy.rooms.get(crew.room_instance_id)
         if target is None or target.design.reload_frames <= 0:
             return []
         # System Hack slows the targeted enemy room instead of damaging it.

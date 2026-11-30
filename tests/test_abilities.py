@@ -121,13 +121,13 @@ class AbilitiesTest(unittest.TestCase):
         self.assertTrue(crew.ability_used)
         self.assertEqual(events[0].type, "crew_ability")
 
-    def test_system_hack_slows_an_enemy_room(self):
+    def test_system_hack_slows_only_the_room_the_crew_occupies(self):
         own = make_room(instance_id="A-0", hp=300, hp_max=300)
         enemy_room = make_room(instance_id="B-0", hp=300, hp_max=300)
         enemy_room.reload_remaining = 100
         crew = make_crew(ability_type=4, ability=240)
         crew.on_enemy_ship = True
-        crew.target_room_instance_id = "B-0"
+        crew.room_instance_id = "B-0"
         ship = make_ship([own], [crew])
         events = use_ability(crew, ship, make_ship([enemy_room], []), 0)
         self.assertEqual(enemy_room.reload_remaining, 340)
@@ -139,7 +139,7 @@ class AbilitiesTest(unittest.TestCase):
         own = make_room(instance_id="A-0", hp=300, hp_max=300)
         enemy_room = make_room(instance_id="B-0", hp=300, hp_max=300)
         crew = make_crew(ability_type=4, ability=240)
-        crew.target_room_instance_id = "B-0"
+        crew.room_instance_id = "B-0"
         ship = make_ship([own], [crew])
         self.assertEqual(
             use_ability(crew, ship, make_ship([enemy_room], []), 0), []
