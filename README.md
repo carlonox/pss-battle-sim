@@ -4,7 +4,7 @@ Offline deterministic battle simulator for Pixel Starships.
 
 The simulator parses two ship designs from the pixyship builder, runs a frame-based battle using the game's rooms, crew, weapons and AI scripts, and produces a result that can be compared with real battle reports. It never launches or modifies the game.
 
-Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 (research 94). Levels 1-3 are rejected because the game requires manual commands there; level 6+ needs Python 2.0, which is not implemented yet. Python 2.0, Python 3.x and Quantum Programming commands are rejected at scenario load. Command Center Lv1 is the reported AI unlock; the simulator enforces only the verified ship-level requirement, not CMD presence. Phase 0 is partial: the 40-frame unit and the damage-reduction formula are recovered from the client; reload, AI order and missile timing remain provisional. See `docs/client-mechanics.md`.
+Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 (research 94). It includes crew AI, Launch Pad fighters, Anti-Craft rooms, three crew per ship, bedroom limits and an animated craft replay. Levels 1-3 are rejected because the game requires manual commands there; level 6+ needs Python 2.0, which is not implemented yet. Python 2.0, Python 3.x and Quantum Programming commands are rejected at scenario load. Command Center Lv1 is the reported AI unlock; the simulator enforces only the verified ship-level requirement, not CMD presence. Phase 0 is partial: the 40-frame unit and the damage-reduction formula are recovered from the client; reload, AI order and missile timing remain provisional. See `docs/client-mechanics.md`.
 
 - Design spec: `docs/specs/2026-11-29-pss-battle-sim-design.md`
 - Implementation plan: `docs/plans/2026-11-29-pss-battle-sim.md`
@@ -17,19 +17,24 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 - Frame-based reload, power, armor, shield, hull and damage.
 - Room AI and crew AI for the supported condition/action subset.
 - Missiles with flight time, volley data and dodge hooks.
+- Launch Pad Lv1 (`LP:1`, Carrier room): fields **Scout Fighters only**, max 2 live, `ReloadTime=280` and `Range=2` = MaxDeploy. The Scout (CraftDesign 41) uses a beam, HP 3, FlightSpeed 5, AttackDistance 150, AttackRange 500, reload 140.
+- Anti-Craft Laser Lv1 (`AA:1`): range 400, reload 140, hits only crafts; the visualizer draws its laser from the AA room to the craft.
+- Craft flight: leaves the hangar, crosses the panel boundary, orbits outside the hull at `50 + AttackDistance` (Scout 200, Corsair 250), and rotates tangentially along its orbit. It keeps firing at its last target and damages hull after that room is destroyed.
+- Shields absorb incoming room/hull damage before any room damage; craft beams show a sprite and an impact burst on the targeted room.
+- All rooms start with reload bars full/ready at frame 0; shield HP starts at maximum. Room power, destroyed-room power and shield recharge update live in the visualizer.
 - Native report, PSS-BattleStats-compatible report and JSONL timeline.
 - CLI, level 4 and level 5 smoke scenarios, HTML visualizer and calibration comparison.
-- Defender hull mask mirrored correctly in the visualizer; the smoke includes a repair crew that moves when a room takes damage.
-- Click any room in the HTML visualizer to inspect its room and crew AI; lasers use one continuous overlay beam with a glow and impact point.
+- Defender hull mask mirrored correctly in the visualizer; scenarios include three crew per ship with distinct AI, and a `BED:3` bedroom to support the crew limit.
+- Click any room in the HTML visualizer to inspect its room and crew AI; zoom controls, animated shield aura, craft flight and laser impact are rendered in the replay.
 - Desktop layout editor: paste attacker/defender pixyship URLs, load the hulls and rooms, see hull name/level/HP, edit room power/ammo/AI, drag crew from the catalog into an origin room, and inspect crew stats, ability and AI. Crew HP bars update in the replay when weapons hit a room.
 
 ## Not in v1
 
-- Crafts, anti-craft rooms and carriers.
+- Hangar/Drone/Decoy/other carrier families (only Launch Pad Scout Fighters are implemented).
 - Boarding, teleport and enemy crew on the player's ship.
 - Drones, cloaking, radar and security gates.
 - EMP, fire and breach status effects.
-- Fully animated game-like replays; the HTML visualizer is a step-based schematic.
+- Fully game-identical animation timing; the HTML replay animates crafts, beams, trails and auras from a deterministic timeline, but remains schematic.
 
 ## Windows executable
 
@@ -66,9 +71,9 @@ Then open:
 http://localhost:8080/visualizer.html
 ```
 
-The container runs `scenarios/level4-smoke.json`, writes the report and visualizer to `out/docker` on the host, and then serves that directory with Python's standard HTTP server. The image contains the code, scenarios and the `data/cache` snapshot; the game client files are not needed at runtime. Rebuild after refreshing the cache.
+The container runs `scenarios/level4-smoke.json` by default, writes the report and visualizer to `out/docker` on the host, and then serves that directory with Python's standard HTTP server. The image contains the code, scenarios and the `data/cache` snapshot; the game client files are not needed at runtime. Rebuild after refreshing the cache.
 
-Use level 5 or another seed from PowerShell:
+Use level 5 (Launch Pad + Anti-Craft) or another seed from PowerShell:
 
 ```powershell
 $env:SCENARIO = "scenarios/level5-smoke.json"
@@ -126,7 +131,7 @@ Outputs:
 
 The battle ends when one hull reaches zero. If neither hull is destroyed before 7200 frames (3 minutes at 40 fps), the result is a draw.
 
-`scenarios/level4-smoke.json` and `scenarios/level5-smoke.json` are the reference layouts for the current scope. Both were checked in the pixyship builder; rooms are inside the hull and the builder reports no layout error.
+`scenarios/level4-smoke.json` and `scenarios/level5-smoke.json` are neutral reference layouts for the current scope. Level 5 adds the Launch Pad to the attacker and Anti-Craft Laser to the defender; both have three crew, a `BED:3` bedroom and a connected lift shaft. `level4-smoke.json` remains available but cannot carry Launch Pad/Anti-Craft because `MinShipLevel=5`.
 
 ## Calibrate against a real report
 
@@ -147,3 +152,5 @@ The engine advances one frame at a time, uses fixed-point HP and damage, stable 
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+The current suite has **131 tests** and also passes inside `python:3.11-slim` (Docker).
