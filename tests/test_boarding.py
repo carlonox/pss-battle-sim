@@ -77,7 +77,7 @@ class TeleportTest(unittest.TestCase):
         friendly.side = "attacker"
         boarder = make_crew(room="A-0")
         boarder.side = "defender"
-        boarder.stun_frames = 40
+        boarder.stun_frames = 20
         ship = make_ship([room], [friendly, boarder])
         tick_crew_combat(ship, 40, MECHANICS)
         self.assertLess(boarder.hp, 100)

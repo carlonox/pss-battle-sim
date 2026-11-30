@@ -40,7 +40,7 @@ def tick_teleport(
         ship.crew.remove(crew)
         enemy.crew.append(crew)
         crew.on_enemy_ship = True
-        crew.stun_frames = 80  # provisional boarding stun (2 seconds at 40 fps)
+        crew.stun_frames = 20  # 0.5 second boarding stun at 40 fps
         crew.room_instance_id = target.instance_id
         crew.target_room_instance_id = target.instance_id
         events.append(
