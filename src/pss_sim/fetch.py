@@ -18,9 +18,11 @@ GAME_XML_FILES = (
     "RoomDesigns.txt",
     "CharacterDesigns.txt",
     "MissileDesigns.txt",
+    "CraftDesigns.txt",
     "ConditionTypes.txt",
     "ActionTypes.txt",
 )
+
 HEADERS = {
     "Accept": "application/json",
     "User-Agent": (
@@ -133,22 +135,54 @@ def parse_action_types(path: Path) -> dict[str, dict]:
     return actions
 
 
+def parse_craft_designs(path: Path) -> dict[str, dict]:
+    root = ET.parse(path).getroot()
+    crafts: dict[str, dict] = {}
+    for element in root:
+        if element.tag != "CraftDesign":
+            continue
+        design_id = element.get("CraftDesignId")
+        if design_id is None:
+            continue
+        crafts[design_id] = {
+            "id": int(design_id),
+            "name": element.get("CraftName", ""),
+            "hp": element.get("Hp", "0"),
+            "flight_speed": element.get("FlightSpeed", "0"),
+            "attack_distance": element.get("AttackDistance", "0"),
+            "attack_range": element.get("AttackRange", "0"),
+            "reload": element.get("Reload", "0"),
+            "cooldown": element.get("Cooldown", "0"),
+            "sprite_id": element.get("SpriteId", "0"),
+            "missile_design_id": element.get("MissileDesignId", "0"),
+            "volley": element.get("Volley", "0"),
+            "volley_delay": element.get("VolleyDelay", "0"),
+            "attack_type": element.get("CraftAttackType", "Default"),
+            "target_type": element.get("CraftTargetType", "Single"),
+            "pathing_type": element.get("CraftPathingType", "Attack"),
+        }
+    if not crafts:
+        raise DataError(f"no CraftDesign entries in {path}")
+    return crafts
+
+
 def fetch_game_xml(cache_dir: Path, game_data_dir: Path) -> dict[str, str]:
-    """Parse the AI catalogs from the local game files into the cache."""
+    """Parse the AI and craft catalogs from local game files into the cache."""
     cache_dir = Path(cache_dir)
     game_data_dir = Path(game_data_dir)
-    required = ("ConditionTypes.txt", "ActionTypes.txt")
+    required = ("ConditionTypes.txt", "ActionTypes.txt", "CraftDesigns.txt")
     for name in required:
         if not (game_data_dir / name).is_file():
             raise DataError(f"missing game data file: {game_data_dir / name}")
     cache_dir.mkdir(parents=True, exist_ok=True)
     hashes: dict[str, str] = {}
-    for name, parser in (
-        ("conditions", parse_condition_types),
-        ("actions", parse_action_types),
+    for name, parser, source in (
+        ("conditions", parse_condition_types, "ConditionTypes.txt"),
+        ("actions", parse_action_types, "ActionTypes.txt"),
+        ("crafts", parse_craft_designs, "CraftDesigns.txt"),
     ):
         path = cache_dir / f"{name}.json"
-        _write_json(path, parser(game_data_dir / required[0 if name == "conditions" else 1]))
+        _write_json(path, parser(game_data_dir / source))
         hashes[path.name] = _sha256(path)
     return hashes
 

@@ -61,6 +61,17 @@ class TeleportTest(unittest.TestCase):
         self.assertEqual(room.hp, 200)
         self.assertEqual(events[0].type, "crew_room_attack")
 
+    def test_boarder_does_not_damage_hull_in_indestructible_room(self):
+        room = make_room("A-0", room_type="Bedroom", hp=300, hp_max=300)
+        boarder = make_crew(room="A-0")
+        boarder.side = "defender"
+        boarder.attack = 100
+        ship = make_ship([room], [boarder])
+        events = tick_crew_combat(ship, 0, MECHANICS)
+        self.assertEqual(room.hp, 200)
+        self.assertEqual(ship.hull, 1000)
+        self.assertEqual(events[0].type, "crew_room_attack")
+
     def test_boarder_stops_when_room_is_destroyed(self):
         room = make_room("A-0", hp=0, hp_max=300)
         boarder = make_crew(room="A-0")

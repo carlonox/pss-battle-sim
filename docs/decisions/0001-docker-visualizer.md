@@ -18,7 +18,8 @@ installing Python on the host.
 Use one `python:3.11-slim` container. Its entrypoint runs the existing CLI to
 produce `out/docker/`, then serves that directory with Python's standard
 `http.server`. The image contains code, scenarios and the `data/cache` snapshot;
-only `out/docker` is a writable volume. Game client files are not part of the
+`out/docker` is the only host bind mount, but the container itself is not run
+with a read-only root filesystem. Game client files are not part of the
 image and are not needed at runtime.
 
 ## Alternatives Considered

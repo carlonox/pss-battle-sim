@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from .mechanics import Mechanics
-from .combat import apply_damage
-from .model import DamagePacket, Event, Room, Ship
+from .model import Event, Room, Ship
 
 
 def tick_teleport(
@@ -138,9 +137,9 @@ def tick_crew_combat(ship: Ship, frame: int, mechanics: Mechanics) -> list[Event
                 # Boarders cannot damage hull; they stay in the broken room
                 # unless their AI gives them another movement target.
                 continue
-            result = apply_damage(
-                ship, room, DamagePacket(direct_system=max(1, boarder.attack)), mechanics
-            )
+            damage = min(max(1, boarder.attack), room.hp)
+            room.hp -= damage
+            room.damage_taken += damage
             boarder.combat_cooldown = COMBAT_INTERVAL
             events.append(
                 Event(
@@ -150,7 +149,7 @@ def tick_crew_combat(ship: Ship, frame: int, mechanics: Mechanics) -> list[Event
                     room=room.instance_id,
                     data={
                         "crew": boarder.instance_id,
-                        "damage": result.room_damage,
+                        "damage": damage,
                         "room_hp": room.hp,
                     },
                 )

@@ -1,8 +1,14 @@
 # PSS Battle Simulator Implementation Plan
 
+> **Historical plan (2026-12-02):** this records the original v1 build plan.
+> The current code includes crafts, teleporter boarding, Docker, a desktop
+> shell and an HTML replay; the unchecked boxes below are historical and do
+> not mean those tasks are still pending. Current behavior and limits are in
+> `README.md`; where this plan and the code disagree, the README and code win.
+>
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build an offline, deterministic, frame-based battle simulator for Pixel Starships levels 1 to 5, with pixyship builder input and PSS-BattleStats-compatible output.
+**Goal:** Build an offline, deterministic, frame-based battle simulator for Pixel Starships levels 1 to 5, with pixyship builder input and a PSS-BattleStats-shaped output subset.
 
 **Architecture:** A Python package with a data layer (pixyship cache plus local game XML), a scenario layer (ship URLs, crew, equipment, AI scripts), a mechanics layer (client, fallback and provisional formulas), and a frame engine that updates rooms, weapons, crew and AI in a fixed order. Reports are derived from the final state plus the event timeline.
 
@@ -14,11 +20,11 @@
 
 - All artifacts are in English.
 - Python 3.11. Runtime code uses the standard library only.
-- The simulation tick is one frame. `TICKS_PER_SECOND = 40` is display-only and tagged `wiki-fallback`.
+- The simulation tick is one frame. `TICKS_PER_SECOND = 40` is display-only; the current code tags it `client`, not `wiki-fallback` (this plan line is stale).
 - HP and damage are fixed-point integers in hundredths.
 - The engine is deterministic: same scenario, seed and data manifest produce a byte-identical report.
 - Game files are never committed. Only manifests, hashes and small fixtures are committed.
-- v1 scope is ship levels 1 to 5, no crafts, boarding, drones, cloak or status effects.
+- v1 scope was ship levels 1 to 5 with no crafts or boarding; crafts and boarding were added later in v0.2/v0.3.
 - Every mechanics value carries a source tag: `client`, `pixyship`, `report`, `wiki-fallback` or `provisional`.
 - Use conventional commits, one task per commit.
 
@@ -414,7 +420,7 @@ Expected: FAIL with `ModuleNotFoundError`.
 
 - [ ] **Step 3: Implement the fetcher**
 
-`fetch_pixyship` downloads `rooms`, `ships`, `crew`, `missiles` and `items` from `https://pixyship.com/api/<name>` with the required JSON headers, extracts the `data` mapping and writes one JSON file per endpoint. It returns a SHA-256 per file. `build_manifest` hashes every cache file plus `RoomDesigns.txt`, `CharacterDesigns.txt`, `MissileDesigns.txt`, `ConditionTypes.txt` and `ActionTypes.txt`, and writes `data/manifest.json` with `schema_version`, `created_at` and `files`. Tests inject a fake opener and never touch the network.
+`fetch_pixyship` downloads `rooms`, `ships`, `crew`, `missiles` and `items` from `https://pixyship.com/api/<name>` with the required JSON headers, extracts the `data` mapping and writes one JSON file per endpoint. It returns a SHA-256 per file. `build_manifest` hashes every cache file plus `RoomDesigns.txt`, `CharacterDesigns.txt`, `MissileDesigns.txt`, `ConditionTypes.txt` and `ActionTypes.txt`, and writes `data/cache/manifest.json` with `schema_version`, `created_at` and `files`. Tests inject a fake opener and never touch the network.
 
 - [ ] **Step 4: Run the tests to verify they pass**
 

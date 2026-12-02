@@ -13,12 +13,13 @@ Authoritative for formulas and constants when read or decompiled directly.
 | Room designs | `<game-data-dir>/RoomDesigns.txt` | Room stats, reload, power, level gates |
 | Character designs | `<game-data-dir>/CharacterDesigns.txt` | Crew stats and abilities |
 | Missile designs | `<game-data-dir>/MissileDesigns.txt` | Missile damage and effects |
-| Conditions | `<game-data-dir>/ConditionTypes.txt` | AI condition catalog, 708 entries |
-| Actions | `<game-data-dir>/ActionTypes.txt` | AI action catalog, 121 entries |
+| Craft designs | `<game-data-dir>/CraftDesigns.txt` | Craft flight, HP and attack stats |
+| Conditions | `<game-data-dir>/ConditionTypes.txt` | AI condition catalog; the current cache contains 610 entries |
+| Actions | `<game-data-dir>/ActionTypes.txt` | AI action catalog; the current cache contains 96 entries |
 
 Verified class and method names in the metadata include `BattleFrameController`, `BattleManager`, `CalculateDamageReductionPercent`, `CalculateReloadModifier`, `GetConnectedRoomArmorContributions`, `ApplyEvasionDamage`, `DealDamage`, `FireWeaponAtTarget` and `GetRandomRoomTarget`.
 
-Game files are not committed to this repository.
+Game client files and full XML dumps are not committed. Only the tiny hand-maintained fixtures under `tests/fixtures/game/` are included for tests; do not add more game data.
 
 ## 2. Pixyship
 
@@ -33,7 +34,7 @@ Primary catalog and builder source.
 | Missiles API | `https://pixyship.com/api/missiles` | Missile damage, speed, effects |
 | Items API | `https://pixyship.com/api/items` | Equipment bonuses |
 
-The API requires `Accept: application/json` plus browser-like `Referer` and `Origin` headers. Snapshots are cached outside git and pinned by SHA-256 in `data/manifest.json`.
+The API requires `Accept: application/json` plus browser-like `Referer` and `Origin` headers. Snapshots are cached outside git and pinned by SHA-256 in `data/cache/manifest.json`. The CLI validates the manifest only when `--manifest` is passed; it is not enforced by default.
 
 ## 3. PSS-BattleStats
 
@@ -44,7 +45,7 @@ Reference for the battle report schema, decoder and real samples.
 | Repository | `https://github.com/TounSec/PSS-BattleStats` | MIT-licensed Rust implementation and schema |
 | Codec | `crates/pss-codec/src/lib.rs` | LZ4 block decompression, base64 JSON decoding |
 | Model | `crates/pss-model/src/lib.rs` | `battleReport` field mappings and enums |
-| Sample | `docs/pss_31_req.bin` | One real level-26 battle report used as a smoke fixture |
+| Sample | PSS-BattleStats upstream sample | One real level-26 report was decoded during development; it is not redistributed in this repository |
 
 The decoded sample produced `last_frame=1917`, attacker victory and 22/22 attacker hull. It is not a level 1-5 fixture and is only used for schema and reload-scheduler tests.
 
@@ -60,7 +61,7 @@ Used only when the first three levels do not cover a mechanic.
 Rules:
 
 - Every wiki-derived value is tagged `wiki-fallback` in code.
-- Wiki values are isolated in `src/pss_sim/mechanics/fallback.py`.
+- No wiki fallback module is currently shipped. If a wiki value is used, it must be isolated in `src/pss_sim/mechanics/` and tagged; provisional formulas currently live in `src/pss_sim/mechanics/provisional.py`.
 - A wiki value is replaced by a client-derived value as soon as Phase 0 recovers one.
 - Wiki pages are not used for stats, room data or strategy.
 
@@ -75,7 +76,7 @@ Rules:
 
 ## Source tagging
 
-Every mechanics module uses one of these tags:
+Every mechanics constant or formula must carry one of these tags; the tag is required when a value is added, not retroactively on every module:
 
 - `client`: read from local game files or decompiled code.
 - `pixyship`: read from the pixyship API or builder.

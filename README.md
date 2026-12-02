@@ -4,7 +4,7 @@ Offline deterministic battle simulator for Pixel Starships.
 
 The simulator parses two ship designs from the pixyship builder, runs a frame-based battle using the game's rooms, crew, weapons and AI scripts, and produces a result that can be compared with real battle reports. It never launches or modifies the game.
 
-Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 (research 94). It includes crew AI, Launch Pad fighters, Anti-Craft rooms, three crew per ship, bedroom limits and an animated craft replay. Levels 1-3 are rejected because the game requires manual commands there; level 6+ needs Python 2.0, which is not implemented yet. Python 2.0, Python 3.x and Quantum Programming commands are rejected at scenario load. Command Center Lv1 is the reported AI unlock; the simulator enforces only the verified ship-level requirement, not CMD presence. Phase 0 is partial: the 40-frame unit and the damage-reduction formula are recovered from the client; reload, AI order and missile timing remain provisional. See `docs/client-mechanics.md`.
+Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 (research 94). It includes crew AI, Launch Pad fighters, Anti-Craft rooms and an animated craft replay. The smoke scenarios carry three crew each, but the simulator does not enforce the game's bedroom/crew-capacity limit. Levels 1-3 are rejected because the game requires manual commands there; level 6+ needs Python 2.0, which is not implemented yet. Python 2.0, Python 3.x and Quantum Programming commands are rejected at scenario load. Command Center Lv1 is the reported AI unlock; the simulator enforces only the verified ship-level requirement, not CMD presence. Phase 0 is partial: the 40-frame unit and the damage-reduction formula are recovered from the client; reload, AI order and missile timing remain provisional. See `docs/client-mechanics.md`.
 
 - Design spec: `docs/specs/2026-11-29-pss-battle-sim-design.md`
 - Implementation plan: `docs/plans/2026-11-29-pss-battle-sim.md`
@@ -18,21 +18,23 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 - Room AI and crew AI for the supported condition/action subset.
 - Missiles with flight time, volley data and dodge hooks.
 - Launch Pad Lv1 (`LP:1`, Carrier room): fields **Scout Fighters only**, max 2 live, `ReloadTime=280` and `Range=2` = MaxDeploy. The Scout (CraftDesign 41) uses a beam, HP 3, FlightSpeed 5, AttackDistance 150, AttackRange 500, reload 140.
-- Anti-Craft Laser Lv1 (`AA:1`): range 400, reload 140, hits only crafts; the visualizer draws its laser from the AA room to the craft.
+- Anti-Craft Laser Lv1 (`AA:1`): range 400, reload 140, hits only crafts; the replay draws its laser from the AA room to the craft.
 - Craft flight: leaves the hangar, crosses the panel boundary, orbits outside the hull at `50 + AttackDistance` (Scout 200, Corsair 250), and rotates tangentially along its orbit. It keeps firing at its last target and damages hull after that room is destroyed.
-- Shields absorb incoming room/hull damage before any room damage; craft beams show a sprite and an impact burst on the targeted room.
+- Shields absorb ordinary system/hull damage before room damage; direct-system damage is applied first and bypasses shields. Craft beams show a sprite and an impact burst on the targeted room.
 - Teleporters: every Teleport room uses the same boarding rule (a charged room, a crew inside and an enemy-room target). Only its reload/charge speed changes between designs. The scenario uses `TLP:1`; multiple teleporters are not exhaustively tested yet. A boarding crew gets a 20-frame (0.5 s) stun, runs its own AI on the host ship and fights enemy crew in the same room only when both are stationary. After killing the room crew it damages that room; it does not damage hull and stays put when the room is destroyed unless its AI targets another room. Crew blows are provisional 80 frames apart.
 - Crew dots are colored by owner: attacker red, defender blue; boarded crews keep their owner color on the enemy ship.
-- All rooms start with reload bars empty/discharged at frame 0; shield HP starts at maximum. Room power, destroyed-room power and shield recharge update live in the visualizer.
-- Native report, PSS-BattleStats-compatible report and JSONL timeline.
-- CLI, level 4 and level 5 smoke scenarios, HTML visualizer and calibration comparison; GitHub Actions runs the test suite for pull requests.
-- Defender hull mask mirrored correctly in the visualizer; scenarios include three crew per ship with distinct AI, and a `BED:3` bedroom to support the crew limit.
-- Click any room in the HTML visualizer to inspect its room and crew AI; zoom controls, animated shield aura, craft flight and laser impact are rendered in the replay.
+- All rooms start with reload bars empty/discharged at frame 0; shield HP starts at maximum. Room power, destroyed-room power and shield recharge update live in the replay.
+- Native report, a PSS-BattleStats-shaped subset in `game_report.json` (not a full
+  codec reimplementation) and JSONL timeline.
+- CLI, the `level4-smoke` and `level5-smoke` scenarios, HTML replay and
+  calibration comparison; GitHub Actions runs the test suite for pull requests.
+- Defender hull mask mirrored correctly in the replay; scenarios include three crew per ship with distinct AI and a `BED:3` bedroom fixture; crew-capacity limits are not enforced.
+- Click any room in the HTML replay to inspect its room and crew AI; zoom controls, animated shield aura, craft flight and laser impact are rendered in the replay.
 - Desktop layout editor: paste attacker/defender pixyship URLs, load the hulls and rooms, see hull name/level/HP, edit room power/ammo/AI, drag crew from the catalog into an origin room, and inspect crew stats, ability and AI. Crew HP bars update in the replay when weapons hit a room.
 
 ## Not in v1
 
-- Hangar/Drone/Decoy/other carrier families (only Launch Pad Scout Fighters are implemented).
+- Hangar/Drone/Decoy/other carrier families beyond the generic carrier/Interceptor path; only Launch Pad Scout Fighters are covered by the scenarios and tests.
 - Advanced boarder pathing, multi-teleporter coordination and teleporter interdictors; basic boarding and same-room crew combat are implemented.
 - Drones, cloaking, radar and security gates.
 - EMP, fire and breach status effects.
@@ -40,8 +42,9 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 
 ## Releases and Docker image
 
-The public source tree intentionally **does not ship `data/cache`** or game client
-files. The current Windows release is attached to GitHub Releases; see
+The public source tree intentionally **does not ship `data/cache`** or full game
+client files. The last published Windows release is `v0.3.0`; the current source
+version is `0.3.1` and includes the unreleased boarding fix. See
 [Releases](https://github.com/carlonox/pss-battle-sim/releases).
 
 A Docker image that includes the catalog/cache must be built from a machine
@@ -58,7 +61,7 @@ reproduce the ignored cache without the game client. Contributors should use
 
 ## Windows executable
 
-A prebuilt Windows executable is generated at `dist/pss-sim.exe`. Double-click it, choose a scenario, data cache and optional game data, set the seed, then press `Run battle`. The replay appears inline. The exe bundles the level 4 and level 5 smoke scenarios plus the current catalog cache, so it can run without a command line; it uses WebView2 through pywebview.
+A prebuilt Windows executable is generated at `dist/pss-sim.exe`. Double-click it, choose a scenario, data cache and optional game data, set the seed, then press `Run battle`. The replay appears inline. The exe bundles the `level4-smoke` and `level5-smoke` scenarios plus the current catalog cache, so it can run without a command line; it uses WebView2 through pywebview.
 
 Rebuild it with:
 
@@ -68,7 +71,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build_exe.ps1
 
 `dist/` and `build/` are build artifacts and are ignored by git.
 
-The desktop shell is `pywebview`: it hosts a control page with scenario, data cache, optional game data and seed, runs the battle and shows the generated HTML replay in an iframe. Tkinter has been removed. See `docs/decisions/0002-desktop-shell.md`.
+The desktop shell is `pywebview`: it hosts a control page with scenario, data cache, optional game data and seed, runs the battle and shows the generated HTML replay in an iframe. Tkinter has been removed. The HTML/JS replay is the renderer embedded in the executable, not a separate application; the CLI and Docker paths can also write or serve the same file. See `docs/decisions/0002-desktop-shell.md`.
 
 Run it from a source checkout:
 
@@ -79,7 +82,7 @@ python -m pss_sim.desktop
 
 ## Docker visualizer
 
-The Linux container can run the battle and serve the HTML visualizer; it does not run the Windows GUI.
+The Linux container can run the battle and serve the HTML replay; it does not run the Windows GUI.
 
 ```bash
 docker compose up --build -d
@@ -106,11 +109,13 @@ If port 8080 is busy, set `PORT` to a free port and use the same port in the URL
 ## Architecture
 
 - `src/pss_sim/`: simulation domain, data adapters, AI, reports and the static
-  visualizer generator. It has no Docker or HTTP dependency.
+  replay generator. The simulation core has no Docker dependency; the optional
+  desktop adapter uses stdlib `http.server` and pywebview.
 - `scenarios/`: declarative battle inputs.
 - `Dockerfile`, `docker-compose.yml` and `scripts/docker-entrypoint.sh`: an
   infrastructure adapter that runs the CLI and serves its output. The cache is
-  mounted read-only and only `out/docker` is writable.
+  baked into the image; only `out/docker` is a host bind mount. The container
+  is not run with a read-only root filesystem.
 - Decision record: `docs/decisions/0001-docker-visualizer.md`.
 
 ## Setup
@@ -145,13 +150,14 @@ python -m pss_sim.cli \
 Outputs:
 
 - `out/report.json`: readable native report.
-- `out/game_report.json`: PSS-BattleStats-compatible report.
+- `out/game_report.json`: PSS-BattleStats-shaped subset; it is not a full codec
+  reimplementation.
 - `out/timeline.jsonl`: one event per line.
 - `out/visualizer.html`: two ship layouts, hull/shield/power, crew, room damage, shots and AI log.
 
 The battle ends when one hull reaches zero. If neither hull is destroyed before 7200 frames (3 minutes at 40 fps), the result is a draw.
 
-`scenarios/level4-smoke.json` and `scenarios/level5-smoke.json` are neutral reference layouts for the current scope. Level 5 adds the Launch Pad and Teleporter to the attacker, and the Anti-Craft Laser plus a Bolter to the defender; both have three crew, a `BED:3` bedroom, a connected lift shaft, Small Reactor Lv7s and a Shield Generator Lv7 (both legal at ship level 5). `level4-smoke.json` remains available but cannot carry Launch Pad/Anti-Craft because `MinShipLevel=5`.
+`scenarios/level4-smoke.json` and `scenarios/level5-smoke.json` are neutral reference layouts that both use the level-5 Pirate Destroyer hull. `level4-smoke.json` is the leaner loadout: it omits the Launch Pad, Teleporter and Anti-Craft rooms; despite its filename it is not a level-4 hull. The level-4 hull path is covered by `tests/fixtures/level4-scenario.json`. Level 5 adds the Launch Pad and Teleporter to the attacker, the Anti-Craft Laser plus a Bolter to the defender; both have three crew, a `BED:3` bedroom and a connected lift shaft. Only the level-5 loadout includes Small Reactor Lv7s and a Shield Generator Lv7 (both legal at ship level 5); the leaner scenario uses lower-tier reactors and shield.
 
 ## Calibrate against a real report
 
@@ -188,4 +194,4 @@ fork first and keep changes focused.
 python -m unittest discover -s tests -v
 ```
 
-The current suite has **139 tests** and also passes inside `python:3.11-slim` (Docker).
+The current suite has **140 tests** and also passes inside `python:3.11-slim` (Docker).

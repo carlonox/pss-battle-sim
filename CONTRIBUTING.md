@@ -14,8 +14,10 @@ more faithful to the client or makes the simulator easier to verify.
 
 ## Never commit
 
-- `data/cache/` or any game client file.
-- Extracted game assets, copyrighted XML dumps or account data.
+- `data/cache/` or full game client files.
+- Extracted game assets, full copyrighted XML dumps or account data. The tiny
+  hand-maintained files under `tests/fixtures/game/` are the only allowed XML
+  fixtures; do not add more game data.
 - Personal ship layouts, Steam/account identifiers, tokens or credentials.
 - Generated output: `out/`, `build/`, `dist/`, screenshots or logs unless a
   maintainer explicitly asks for a small fixture.
@@ -48,7 +50,7 @@ game client:
 python -m unittest discover -s tests -v
 ```
 
-The suite currently has **139 tests** and also passes in
+The suite currently has **140 tests** and also passes in
 `python:3.11-slim`:
 
 ```bash

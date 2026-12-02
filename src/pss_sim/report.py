@@ -1,4 +1,4 @@
-"""Native and PSS-BattleStats-compatible battle reports."""
+"""Native and PSS-BattleStats-shaped battle report subset."""
 
 from __future__ import annotations
 

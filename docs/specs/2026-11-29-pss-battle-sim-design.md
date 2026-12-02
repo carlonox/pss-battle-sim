@@ -1,10 +1,18 @@
 # PSS Battle Simulator - Design Spec
 
-- Status: implemented v0.3 on `main`; Phase 0 partial
+- Status: historical v1 design; the v0.3 implementation extends it. Current behavior and limits are in `README.md`.
 - Date: 2026-11-29
-- Version: 0.3.0
+- Version: 0.3.0 design; working-tree package version 0.3.1
 - Owner: Carlos
 - Repository: `https://github.com/carlonox/pss-battle-sim`
+
+> Divergence note (2026-12-02): this document records the original v1 plan.
+> The current code also implements crafts, teleporter boarding, an HTML replay,
+> Docker and a desktop shell. The current data manifest is
+> `data/cache/manifest.json` and is validated only when `--manifest` is passed;
+> there is no `--allow-data-change` flag. `game_report.json` is a
+> PSS-BattleStats-shaped subset, not a fully validated codec. Where this
+> document and `README.md` disagree, the README and code win.
 
 ## 1. Summary
 
@@ -21,14 +29,14 @@ The target is ship levels 4-5 with the base AI and Python Lv1 (research 94). Lev
 - Execute room AI and crew AI from the game's condition/action catalog.
 - Model power, room HP, reload, shield, armor, hull, crew repair and missiles.
 - Produce a deterministic result for a given scenario and seed.
-- Emit a report compatible with the PSS-BattleStats battle report schema.
+- Emit a report shaped like the PSS-BattleStats battle report schema, with unmodeled fields present as zero.
 - Provide a timeline that explains why a battle ended the way it did.
 - Measure fidelity against real battle reports instead of claiming exactness.
 
 ### Non-goals for v1
 
-- Crafts, anti-craft rooms and carriers.
-- Boarding, teleport and enemy crew on the player's ship.
+- Crafts, anti-craft rooms and carriers. (Later implemented; see the divergence note.)
+- Boarding, teleport and enemy crew on the player's ship. (Basic boarding was later implemented.)
 - Drones, cloaking, radar, security gates and revivers.
 - EMP, fire, breach and other status effects.
 - Live game integration, matchmaking or automation.
@@ -67,7 +75,7 @@ The target is ship levels 4-5 with the base AI and Python Lv1 (research 94). Lev
   - `DealDamage`
   - `FireWeaponAtTarget`
   - `GetRandomRoomTarget`
-- `Data/Prod` contains `RoomDesigns.txt`, `CharacterDesigns.txt`, `MissileDesigns.txt`, `ConditionTypes.txt` (708 conditions) and `ActionTypes.txt` (121 actions).
+- `Data/Prod` contains `RoomDesigns.txt`, `CharacterDesigns.txt`, `MissileDesigns.txt`, `CraftDesigns.txt`, `ConditionTypes.txt` and `ActionTypes.txt`; the current cache snapshot contains 610 conditions and 96 actions (catalog counts can change with the client).
 - A real battle report from PSS-BattleStats was decoded: level 26 ships, `last_frame=1917`, attacker won with 22/22 hull.
 - Phase 0 recovered `BattleFrameController.FRAME_SIZE = 40` and `RoomBattleEntity.get_DamageReduction() = 100 * defence / (100 + defence)` from the client. Details in `docs/client-mechanics.md`.
 - Reload values are frames, not seconds:
@@ -143,7 +151,7 @@ Rules:
 
 - `rooms` keys are `"x,y"` of the room's top-left cell. This is unambiguous when a ship has several rooms of the same design.
 - `condition` and `action` are the game's `ConditionTypeId` and `ActionTypeId`.
-- Optional `params` carries a condition or action parameter when the action needs one.
+- `condition_params` and `action_params` are optional objects carrying parameters when a condition or action needs them.
 - `power` is the initial assigned power. The AI may change it during the battle.
 - `ammo` is the selected missile or ammo design id. `0` means no ammo.
 - `equipment` is a list of item design ids. v1 applies only stat bonuses.
@@ -152,15 +160,13 @@ Rules:
 
 ### 4.3 Data manifest
 
-`data/manifest.json` records:
+`data/cache/manifest.json` records:
 
-- Source kind and URL or local path.
-- Retrieval date.
-- SHA-256 of each cached file.
-- Game client version if available.
-- Pixyship catalog snapshot date.
+- `schema_version`.
+- `created_at`.
+- `files`: SHA-256 for each cached JSON file and the local game XML files.
 
-The cache itself lives outside git. A manifest mismatch is a hard error unless the user passes `--allow-data-change`.
+The cache itself lives outside git. A manifest mismatch is a hard error when the caller passes `--manifest`; there is no `--allow-data-change` flag.
 
 ## 5. Data model
 
@@ -261,8 +267,8 @@ The order is a mechanics constant and must not be scattered through the code.
 - Armor protects only rooms it touches side by side. Diagonals, lifts and corridors do not count.
 - Only armor cells inside the hull mask count.
 - The room's innate `DefaultDefenceBonus` contributes to its defense in addition to adjacent armor cells. The exact combination is a Phase 0 item.
-- The damage reduction formula comes from `CalculateDamageReductionPercent`.
-- Provisional formula: `DR = armor / (100 + armor)`. Tagged `provisional` until Phase 0.
+- The client-derived formula is `DR% = 100 * armor / (100 + armor)`; `combat.damage_reduction_percent` implements it with integer rounding.
+- `DefaultDefenceBonus` plus adjacent armor cells provide the defense total; the caller's channel selection remains provisional.
 - AP damage ignores armor.
 - Armor cells are consumed only if the game model says so. v1 treats them as persistent until destroyed.
 
@@ -283,7 +289,7 @@ The order is a mechanics constant and must not be scattered through the code.
   - Vents on the floor row.
 - Movement cost is derived from walking speed and grid distance. v1 has no collision.
 - Repair rate uses the crew repair stat. The per-frame formula is provisional until Phase 0.
-- Crew combat exists in the engine but is not reachable in v1 because boarding is out of scope.
+- Basic crew combat is reachable through teleporter boarding; see `README.md` for the current limits.
 - Special abilities supported in v1 are the ones that affect room HP, crew HP or reload without teleport, clone or summon. Unsupported abilities are logged once and do nothing.
 
 ### 6.8 AI processing
@@ -329,7 +335,7 @@ Targeting rules:
 - Random decisions use a seeded PRNG. The seed is part of the report.
 - No wall clock, threads or external state affect the result.
 - Same scenario, same seed, same data manifest produces a byte-identical report.
-- Monte Carlo mode runs the same scenario with a range of seeds and reports the distribution.
+- Monte Carlo mode was planned but is not implemented in the current CLI.
 
 ## 8. Outputs
 
@@ -346,7 +352,7 @@ Targeting rules:
 - Per-room: damage, repairs, shots, missiles, destruction frame.
 - Per-crew: damage, healing, deaths, ability uses.
 
-### 8.2 Game-compatible report
+### 8.2 PSS-BattleStats-shaped report
 
 `game_report.json` maps the native report to the PSS-BattleStats schema:
 
@@ -356,11 +362,13 @@ Targeting rules:
 - Single-letter fields for rooms, crew, modules, crafts and missiles.
 - Fields not modeled in v1 are present with zero values.
 
-The adapter is tested by parsing its output with the PSS-BattleStats Rust model or a Python mirror of that schema.
+The current adapter emits a schema-shaped subset and is tested for the keys the calibrator consumes; it has not been validated against the full Rust model.
 
 ### 8.3 Timeline
 
-`timeline.jsonl`, one event per line:
+`timeline.jsonl`, one event per line. The event list below was planned; the
+current engine also emits craft, boarding, ability and reload events. Use the
+actual timeline for the supported vocabulary.
 
 ```json
 {"frame": 110, "type": "weapon_fire", "side": "attacker", "room": "A-3", "target": "B-1", "damage": {"system": 200, "shield": 100}}
@@ -386,6 +394,9 @@ Event types:
 `visualizer.html` is a standalone schematic replay generated from the native report and the timeline. It shows both ship layouts, hull and shield bars, room HP and power, crew positions, weapon beams and hits, room destruction and an event log. It does not need the game or a server.
 
 ### 8.5 CLI summary
+
+The current CLI prints the outcome, frame count, both hull values and output
+paths. The richer summary below is illustrative of the original plan.
 
 ```
 Attacker won in 1917 frames (47.9 s at 40 fps)
@@ -427,8 +438,7 @@ The seconds value is display only and is marked as depending on the frame-rate c
 
 ### Phase 3: optional viewer
 
-- A static HTML viewer for the timeline and ship layout.
-- Not part of v1.
+- A static HTML viewer for the timeline and ship layout. (Later implemented; it is now generated by the CLI and embedded in the desktop shell.)
 
 ## 10. Testing
 
@@ -451,10 +461,15 @@ The seconds value is display only and is marked as depending on the frame-rate c
   - Armor never applies to a non-adjacent room.
   - Assigned power never exceeds generation.
 - Schema test:
-  - `game_report.json` parses with a Python mirror of the PSS-BattleStats model.
+  - `game_report.json` is checked for the subset of PSS-BattleStats keys the calibrator consumes; full-model validation is not implemented.
 - No test requires the game to be running.
 
 ## 11. Repository layout
+
+This is the original planned tree, not the current tree. The current package
+includes `viewer.py`, `desktop.py`, `desktop.html`, `boarding.py`, `crafts.py`
+and scripts; `data/manifest.json`, `scenarios/level1-smoke.json`,
+`mechanics/client.py` and `mechanics/fallback.py` do not exist.
 
 ```
 pss-battle-sim/
@@ -506,24 +521,24 @@ pss-battle-sim/
 - There is no level 4-5 report corpus yet. Only one level-26 sample is available. Mitigation: build the calibration harness now and collect reports later.
 - Frame rate and seconds-based stats may be wrong. Mitigation: keep the core frame-based and verify the constant in Phase 0.
 - Game updates change stats and formulas. Mitigation: pin the data manifest and engine version.
-- Scope creep into crafts, boarding and status effects. Mitigation: explicit non-goals in this spec.
+- Scope creep into crafts, boarding and status effects. (Crafts and basic boarding were later implemented; status effects remain out of scope.)
 - Game files and catalog dumps may have licensing constraints. Mitigation: do not commit game files; commit only manifests, hashes and derived data needed for tests.
 
 ## 14. Decisions
 
 - Separate repository, all artifacts in English.
-- Private repository by default until Carlos decides otherwise.
+- Repository visibility: originally private; it is now public (later decision).
 - No game runtime in the simulator.
 - Frame-based engine, not seconds-based.
 - Python 3.11 and the standard library first.
 - Level 4 and above first; levels 1-3 are rejected for AI scenarios.
-- v1 excludes crafts, boarding and status effects.
+- v1 originally excluded crafts and boarding; both were added later. Status effects remain excluded.
 - Client files outrank pixyship, pixyship outranks PSS-BattleStats, and wiki is fallback only.
 
 ## 15. Open items
 
 - Battle report corpus for levels 4 and 5.
-- GitHub visibility.
+- GitHub visibility (now public).
 - Phase 0 tool choice: Cpp2IL versus Il2CppDumper plus Ghidra.
 
 These items do not block Phase 0 or Phase 1.

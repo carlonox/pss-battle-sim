@@ -56,6 +56,8 @@ This matches `damage_reduction_percent(armor) = armor * 100 / (100 + armor)` in 
 | Urgent Repair | 5 | HealRoomHp |
 | Ultra Dismantle | 6 | DamageToRoom |
 
+The client id mapping lists `Ultra Dismantle` (6), but the current engine supports only ids 1-5 and logs id 6 as unsupported; do not assume every recoverable id is implemented.
+
 `DoNotUseSpecialPower` (58) and `SkipSpecialPower` (88) share the `UseSpecialPower` action category but must not fire the ability.
 
 Heal arguments are HP points and are multiplied by 100 into fixed-point HP. AddReload and DeductReload arguments are frame counts and stay raw.
