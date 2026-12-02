@@ -405,7 +405,8 @@ function shipSvg(side) {
     // Orbit entry is the top of the enemy ship, not the left/right edge.
     const phase = -Math.PI / 2;
     const arrival = (craft.launch_frame || 0) + travel;
-    const orbitAngle = phase + Math.max(0, frame - arrival) * 0.008;
+    // A full lap is ~25 s at 40 fps: 2*pi / (25*40) ~= 0.0063 rad/frame.
+    const orbitAngle = phase + Math.max(0, frame - arrival) * 0.0063;
     const approachX = cx;
     const approachY = cy - ry;
     const orbitX = cx + Math.cos(orbitAngle) * rx;
@@ -584,7 +585,7 @@ function shipBars(side, el) {
   const used = Object.values(s.rooms).reduce((a, r) => a + ((r.hp > 0 ? r.power : 0) || 0), 0);
   const gen = Object.values(s.rooms).reduce((a, r) => a + (r.power_gen || 0) * (r.hp_max ? Math.max(0, Math.min(1, r.hp / r.hp_max)) : 0), 0);
   el.innerHTML = bar("Hull", s.hull, s.hull_max, "#6ee7a8") + bar("Shield", s.shield, s.shield_max, "#5aa9e6") +
-    `<div class="small">Evasion: ${s.evasion} / ${s.evasion_max}</div>` +
+    `<div class="small">Evasion: ${(s.evasion/100).toFixed(1)}% (cap ${(s.evasion_max/100).toFixed(1)}%)</div>` +
     `<div class="small">Power: ${used} used / ${gen} generated</div>`;
 }
 function renderAura(side) {

@@ -49,6 +49,12 @@ def build_ship_with_crew(spec: ShipSpec, data: DataStore, side: str) -> Ship:
     ship = build_ship(spec, data, side)
     for index, crew_spec in enumerate(spec.crew):
         ship.crew.append(build_crew(crew_spec, data, side, index))
+    from .combat import evasion_chance_bp
+
+    ship.evasion = evasion_chance_bp(ship)
+    ship.evasion_max = ship.evasion
+    ship.evasion_initial = ship.evasion
+    ship.evasion_max_initial = ship.evasion_max
     return ship
 
 

@@ -69,20 +69,14 @@ def allowed_craft_designs(room: Room, data: DataStore) -> list[CraftDesign]:
     ]
 
 
-CRAFT_IMPACT_DISTANCE = 3500
-CRAFT_ORBIT_DISTANCE = 3050
+CRAFT_FIELD_DISTANCE = 3500
 
 
-def _fleet_distance(left: Ship, right: Ship, design: CraftDesign) -> int:
-    # Bombshell Lv4 (speed 17, orbit 50) reaches the target in ~5.1 s at 3500.
-    # Corsair Lv6 (speed 7, orbit 250) reaches the top orbit in ~10 s at 3050.
-    base = (
-        CRAFT_IMPACT_DISTANCE
-        if design.attack_type == "Kamikaze"
-        else CRAFT_ORBIT_DISTANCE
-    )
+def _fleet_distance(left: Ship, right: Ship) -> int:
+    # Bombshell Lv4 (17, orbit 50) ≈5.1 s; Corsair Lv6 (7, orbit 250)
+    # ≈11.6 s; both fit a 3500 px field.
     return max(
-        base,
+        CRAFT_FIELD_DISTANCE,
         (left.hull_design.columns + right.hull_design.columns) * CELL_UNITS,
     )
 
@@ -152,7 +146,7 @@ def _launch_craft(
         design=design,
         carrier_room=room.instance_id,
         hp=design.hp,
-        distance=_fleet_distance(ship, enemy, design),
+        distance=_fleet_distance(ship, enemy),
         reload_remaining=design.reload,
     )
     room.shots_fired += 1

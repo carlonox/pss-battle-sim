@@ -97,7 +97,7 @@ The following members exist and are the next Phase 0 targets:
 ## Current source tags
 
 - `client`: frame size 40, damage reduction formula.
-- `provisional`: reload modifier curve, AI update order, missile flight model, no-room hull fallback, crew walking interval, shield recharge, powered-engine missile evasion (Evasion cap scaled by engine HP/power, current pool refilled at one point per 40 frames; client conversion and regeneration formulas are not decoded).
+- `provisional`: reload modifier curve, AI update order, missile flight model, no-room hull fallback, crew walking interval, shield recharge. Engine evasion now follows the client formula: base dodge × (100 + Engine crew stat in that room)/100 × power ratio, summed across engines, then converted with `100 × (1 - exp(combined/100 × ln(0.2)))`.
 - `pixyship`: room, hull, crew, missile and item stats.
 - `report`: reload values are frames and observed shot counts.
 

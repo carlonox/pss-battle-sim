@@ -3,44 +3,43 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import exp, log
 
 from .mechanics import Mechanics
 from .model import DamagePacket, Room, Ship
 
-# Provisional: the client regeneration rate is not decoded. One point per
-# second at 40 fps is slow enough to require engine uptime and repair.
-EVASION_REGEN_INTERVAL = 40
-
-
-def engine_evasion_capacity(ship: Ship) -> int:
-    """Return the ship's current evasion cap from alive, powered engines."""
-    total = 0
+def engine_evasion_capacity(ship: Ship) -> float:
+    """Combined engine dodge from the live client formula."""
+    total = 0.0
     for room in ship.rooms.values():
         if room.design.room_type != "Engine" or room.hp <= 0:
             continue
-        if room.design.power_use > 0 and room.assigned_power <= 0:
-            continue
-        hp_ratio = (
-            max(0, min(1, room.hp / room.hp_max))
-            if room.hp_max > 0
-            else 0
+        engine_stat = sum(
+            max(0, crew.engine)
+            for crew in ship.crew
+            if crew.hp > 0 and crew.room_instance_id == room.instance_id
         )
-        power_ratio = (
-            max(0, min(1, room.assigned_power / room.design.power_use))
-            if room.design.power_use > 0
-            else 1
-        )
-        total += int(room.design.capacity * hp_ratio * power_ratio)
-    return min(100, total)
+        dodge = room.design.capacity * (100 + engine_stat) / 100
+        if room.design.power_use > 0:
+            dodge *= max(
+                0, min(1, room.assigned_power / room.design.power_use)
+            )
+        total += dodge
+    return total
+
+
+def evasion_chance_bp(ship: Ship) -> int:
+    """Return the ship evasion chance in basis points, using the client formula."""
+    combined = engine_evasion_capacity(ship)
+    chance = 100 * (1 - exp((combined / 100) * log(0.2)))
+    return max(0, min(100, int(chance))) * 100
 
 
 def tick_evasion(ship: Ship, frame: int) -> None:
-    """Clamp evasion to the current engine cap and regenerate it slowly."""
-    capacity = engine_evasion_capacity(ship)
-    ship.evasion_max = capacity
-    ship.evasion = min(ship.evasion, capacity)
-    if frame % EVASION_REGEN_INTERVAL == 0 and ship.evasion < capacity:
-        ship.evasion += 1
+    """Refresh the displayed engine dodge chance."""
+    chance = evasion_chance_bp(ship)
+    ship.evasion = chance
+    ship.evasion_max = chance
 
 
 INDESTRUCTIBLE_ROOM_TYPES = {

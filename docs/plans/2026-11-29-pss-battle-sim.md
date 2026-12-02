@@ -287,7 +287,7 @@ class Mechanics(Protocol):
 - `damage_reduction`: `armor * 100 // (100 + armor)` in hundredths of a percent.
 - `shield_recharge`: 100 (one point in hundredths).
 - `repair_per_frame`: `crew.repair`.
-- `missile_dodge_chance`: current code uses the current evasion pool, capped by alive/powered engine capacity scaled by HP and assigned power, with a provisional refill of one point per 40 frames; the exact client formula and regeneration rate remain Phase 0 work. Trackers and direct evasion damage are not modeled.
+- `missile_dodge_chance`: current code follows the client formula. Each live engine uses `base dodge × (100 + Engine crew stat in that room)/100 × current power/max power`; engines are summed and converted with `100 × (1 - exp(combined/100 × ln(0.2)))`. Trackers and direct evasion damage are not modeled.
 
 ---
 

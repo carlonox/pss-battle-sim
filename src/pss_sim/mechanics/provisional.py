@@ -21,9 +21,6 @@ class ProvisionalMechanics:
         return crew.repair
 
     def missile_dodge_chance(self, ship: Ship) -> int:
-        # Current evasion is a pool capped by the engine contribution. The
-        # client dodge formula is not decoded; use the current points as percent.
-        from ..combat import engine_evasion_capacity
+        from ..combat import evasion_chance_bp
 
-        current = ship.evasion if ship.evasion_max else engine_evasion_capacity(ship)
-        return min(10_000, max(0, current) * 100)
+        return evasion_chance_bp(ship)
