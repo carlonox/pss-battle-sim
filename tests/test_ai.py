@@ -230,6 +230,25 @@ class AITest(unittest.TestCase):
         process_ship_ai(ship, self.enemy, 0, STORE, random.Random(7))
         self.assertEqual(crew.target_room_instance_id, "A-0")
 
+    def test_crew_ability_precedes_target_assignment(self):
+        room = make_room("A-0")
+        room.hp = 100
+        crew = make_crew(
+            ai=[AICommand(1, 21), AICommand(1, 34)],
+        )
+        crew.ability_type = 5
+        ship = make_ship([room], crew=[crew])
+        events = process_ship_ai(ship, self.enemy, 0, STORE, random.Random(7))
+        self.assertIn("crew_ability", [event.type for event in events])
+        self.assertTrue(crew.ability_used)
+
+    def test_crew_enemy_target_requires_a_teleporter(self):
+        room = make_room("A-0", "Laser")
+        crew = make_crew("A-0", ai=[AICommand(1, 21)])
+        ship = make_ship([room], crew=[crew])
+        process_ship_ai(ship, self.enemy, 0, STORE, random.Random(7))
+        self.assertEqual(crew.target_room_instance_id, "A-0")
+
     def test_do_not_use_special_power_skips_ability(self):
         room = make_room("A-0")
         room.hp = 100

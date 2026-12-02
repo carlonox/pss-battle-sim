@@ -2,7 +2,7 @@
 
 - Status: historical v1 design; the v0.3 implementation extends it. Current behavior and limits are in `README.md`.
 - Date: 2026-11-29
-- Version: 0.3.0 design; working-tree package version 0.3.1
+- Version: 0.3.0 design; working-tree package version 0.4.0
 - Owner: Carlos
 - Repository: `https://github.com/carlonox/pss-battle-sim`
 

@@ -69,10 +69,22 @@ def allowed_craft_designs(room: Room, data: DataStore) -> list[CraftDesign]:
     ]
 
 
-def _fleet_distance(left: Ship, right: Ship) -> int:
-    # Provisional battlefield spacing. The client does not expose a readable
-    # screen-space distance; 1200 units at FlightSpeed 5 is ~6 seconds.
-    return max(1400, (left.hull_design.columns + right.hull_design.columns) * CELL_UNITS)
+CRAFT_IMPACT_DISTANCE = 3500
+CRAFT_ORBIT_DISTANCE = 3050
+
+
+def _fleet_distance(left: Ship, right: Ship, design: CraftDesign) -> int:
+    # Bombshell Lv4 (speed 17, orbit 50) reaches the target in ~5.1 s at 3500.
+    # Corsair Lv6 (speed 7, orbit 250) reaches the top orbit in ~10 s at 3050.
+    base = (
+        CRAFT_IMPACT_DISTANCE
+        if design.attack_type == "Kamikaze"
+        else CRAFT_ORBIT_DISTANCE
+    )
+    return max(
+        base,
+        (left.hull_design.columns + right.hull_design.columns) * CELL_UNITS,
+    )
 
 
 def _front_offset(ship: Ship, room: Room) -> int:
@@ -140,7 +152,7 @@ def _launch_craft(
         design=design,
         carrier_room=room.instance_id,
         hp=design.hp,
-        distance=_fleet_distance(ship, enemy),
+        distance=_fleet_distance(ship, enemy, design),
         reload_remaining=design.reload,
     )
     room.shots_fired += 1

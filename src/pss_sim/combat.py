@@ -7,6 +7,42 @@ from dataclasses import dataclass
 from .mechanics import Mechanics
 from .model import DamagePacket, Room, Ship
 
+# Provisional: the client regeneration rate is not decoded. One point per
+# second at 40 fps is slow enough to require engine uptime and repair.
+EVASION_REGEN_INTERVAL = 40
+
+
+def engine_evasion_capacity(ship: Ship) -> int:
+    """Return the ship's current evasion cap from alive, powered engines."""
+    total = 0
+    for room in ship.rooms.values():
+        if room.design.room_type != "Engine" or room.hp <= 0:
+            continue
+        if room.design.power_use > 0 and room.assigned_power <= 0:
+            continue
+        hp_ratio = (
+            max(0, min(1, room.hp / room.hp_max))
+            if room.hp_max > 0
+            else 0
+        )
+        power_ratio = (
+            max(0, min(1, room.assigned_power / room.design.power_use))
+            if room.design.power_use > 0
+            else 1
+        )
+        total += int(room.design.capacity * hp_ratio * power_ratio)
+    return min(100, total)
+
+
+def tick_evasion(ship: Ship, frame: int) -> None:
+    """Clamp evasion to the current engine cap and regenerate it slowly."""
+    capacity = engine_evasion_capacity(ship)
+    ship.evasion_max = capacity
+    ship.evasion = min(ship.evasion, capacity)
+    if frame % EVASION_REGEN_INTERVAL == 0 and ship.evasion < capacity:
+        ship.evasion += 1
+
+
 INDESTRUCTIBLE_ROOM_TYPES = {
     "Command",
     "Lift",
@@ -124,6 +160,7 @@ def apply_damage(
     room: Room,
     packet: DamagePacket,
     mechanics: Mechanics,
+    bypass_shields: bool = False,
 ) -> DamageResult:
     result = DamageResult()
     direct = max(0, packet.direct_system)
@@ -137,7 +174,17 @@ def apply_damage(
             room.damage_taken += direct
             room.hp -= min(direct, room.hp)
 
-    packet, absorbed = _absorb_shield(ship, packet)
+    if bypass_shields:
+        # Missiles pass through the shield pool. Their shield-channel damage
+        # is treated as hull damage; no shield points are consumed.
+        packet = DamagePacket(
+            system=max(0, packet.system),
+            hull=max(0, packet.hull) + max(0, packet.shield),
+            character=max(0, packet.character),
+        )
+        absorbed = 0
+    else:
+        packet, absorbed = _absorb_shield(ship, packet)
     result.shield_damage += absorbed
     system = max(0, packet.system)
     if system:

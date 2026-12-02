@@ -9,7 +9,15 @@
     "direct_system_damage": 0.0,
     "speed": 35.0,
     "volley": 1,
-    "volley_delay": 0
+    "volley_delay": 0,
+    "sprite": {
+      "id": 1557,
+      "source": 688,
+      "x": 0,
+      "y": 13,
+      "width": 20,
+      "height": 8
+    }
   },
   "47": {
     "id": 47,

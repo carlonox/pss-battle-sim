@@ -105,6 +105,17 @@ def _native_room(room: Room, data: DataStore | None) -> dict:
         "y": room.y,
         "width": room.design.width,
         "height": room.design.height,
+        "sprite": {
+            "url": (
+                f"https://pixyship.com/sprites/{room.design.sprite_source}.png"
+                if room.design.sprite_source
+                else ""
+            ),
+            "x": room.design.sprite_x,
+            "y": room.design.sprite_y,
+            "width": room.design.sprite_width,
+            "height": room.design.sprite_height,
+        },
         "power_use": room.design.power_use,
         "power_gen": room.design.power_gen,
         "hp": room.hp,
@@ -134,6 +145,10 @@ def _native_ship(ship: Ship, data: DataStore | None) -> dict:
         "hull_max": ship.hull_max,
         "shield": ship.shield,
         "shield_max": ship.shield_max,
+        "evasion": ship.evasion,
+        "evasion_max": ship.evasion_max,
+        "evasion_initial": ship.evasion_initial,
+        "evasion_max_initial": ship.evasion_max_initial,
         "columns": ship.hull_design.columns,
         "rows": ship.hull_design.rows,
         "mask": ship.hull_design.mask,

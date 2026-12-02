@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from urllib.parse import parse_qs, urlparse
 
+from .combat import engine_evasion_capacity
 from .data import DataError, DataStore
 from .model import Room, Ship, ShipSpec, room_hp_max
 
@@ -194,7 +195,7 @@ def build_ship(spec: ShipSpec, data: DataStore, side: str) -> Ship:
             + ", ".join(sorted(unknown_overrides))
         )
 
-    return Ship(
+    ship = Ship(
         side=side,
         hull_design=hull,
         rooms=rooms,
@@ -205,3 +206,8 @@ def build_ship(spec: ShipSpec, data: DataStore, side: str) -> Ship:
         shield=shield_max,
         room_graph=build_room_graph(rooms),
     )
+    ship.evasion_max = engine_evasion_capacity(ship)
+    ship.evasion = ship.evasion_max
+    ship.evasion_initial = ship.evasion
+    ship.evasion_max_initial = ship.evasion_max
+    return ship

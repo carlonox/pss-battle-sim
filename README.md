@@ -16,13 +16,13 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 - Scenario files with crew, equipment, power and AI scripts.
 - Frame-based reload, power, armor, shield, hull and damage.
 - Room AI and crew AI for the supported condition/action subset.
-- Missiles with flight time, volley data and dodge hooks.
+- Missiles with a size-scaled flight time (about 3 s for the 29-column level-5 hull at 12 px/frame), volley data and a powered-engine dodge check.
 - Launch Pad Lv1 (`LP:1`, Carrier room): fields **Scout Fighters only**, max 2 live, `ReloadTime=280` and `Range=2` = MaxDeploy. The Scout (CraftDesign 41) uses a beam, HP 3, FlightSpeed 5, AttackDistance 150, AttackRange 500, reload 140.
 - Anti-Craft Laser Lv1 (`AA:1`): range 400, reload 140, hits only crafts; the replay draws its laser from the AA room to the craft.
-- Craft flight: leaves the hangar, crosses the panel boundary, orbits outside the hull at `50 + AttackDistance` (Scout 200, Corsair 250), and rotates tangentially along its orbit. It keeps firing at its last target and damages hull after that room is destroyed.
+- Craft flight: leaves the hangar, crosses the panel boundary, orbits outside the hull at `50 + AttackDistance` (Scout 200, Corsair 250), and rotates tangentially along its orbit. The provisional field distance is 3500 px for kamikazes and 3050 px for orbit craft: Bombshell Lv4 at speed 17 takes ~5.1 s, Corsair Lv6 at speed 7 takes ~10 s to the top orbit, and Scout at speed 5 takes ~14.25 s. The replay draws the orbit arc and enters at the top center of the enemy hull. It keeps firing at its last target and damages hull after that room is destroyed.
 - Shields absorb ordinary system/hull damage before room damage; direct-system damage is applied first and bypasses shields. Craft beams show a sprite and an impact burst on the targeted room.
 - Teleporters: every Teleport room uses the same boarding rule (a charged room, a crew inside and an enemy-room target). Only its reload/charge speed changes between designs. The scenario uses `TLP:1`; multiple teleporters are not exhaustively tested yet. A boarding crew gets a 20-frame (0.5 s) stun, runs its own AI on the host ship and fights enemy crew in the same room only when both are stationary. After killing the room crew it damages that room; it does not damage hull and stays put when the room is destroyed unless its AI targets another room. Crew blows are provisional 80 frames apart.
-- Crew dots are colored by owner: attacker red, defender blue; boarded crews keep their owner color on the enemy ship.
+- Crew dots are colored by owner: attacker red, defender blue; boarded crews keep their owner color on the enemy ship. A small dot shows ability readiness (`READY`/`USED`), and using an ability draws a short pulse around the crew. Healing Rain, First Aid, Rush, Urgent Repair and System Hack are implemented; unsupported abilities are logged as consumed.
 - All rooms start with reload bars empty/discharged at frame 0; shield HP starts at maximum. Room power, destroyed-room power and shield recharge update live in the replay.
 - Native report, a PSS-BattleStats-shaped subset in `game_report.json` (not a full
   codec reimplementation) and JSONL timeline.
@@ -44,8 +44,8 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 
 The public source tree intentionally **does not ship `data/cache`** or full game
 client files. The last published Windows release is `v0.3.0`; the current source
-version is `0.3.1` and includes the unreleased boarding fix. See
-[Releases](https://github.com/carlonox/pss-battle-sim/releases).
+version is `0.4.0` and includes the unreleased boarding fix and ability replay
+updates. See [Releases](https://github.com/carlonox/pss-battle-sim/releases).
 
 A Docker image that includes the catalog/cache must be built from a machine
 with the local game data (or a prepared cache):
@@ -157,7 +157,7 @@ Outputs:
 
 The battle ends when one hull reaches zero. If neither hull is destroyed before 7200 frames (3 minutes at 40 fps), the result is a draw.
 
-`scenarios/level4-smoke.json` and `scenarios/level5-smoke.json` are neutral reference layouts that both use the level-5 Pirate Destroyer hull. `level4-smoke.json` is the leaner loadout: it omits the Launch Pad, Teleporter and Anti-Craft rooms; despite its filename it is not a level-4 hull. The level-4 hull path is covered by `tests/fixtures/level4-scenario.json`. Level 5 adds the Launch Pad and Teleporter to the attacker, the Anti-Craft Laser plus a Bolter to the defender; both have three crew, a `BED:3` bedroom and a connected lift shaft. Only the level-5 loadout includes Small Reactor Lv7s and a Shield Generator Lv7 (both legal at ship level 5); the leaner scenario uses lower-tier reactors and shield.
+`scenarios/level4-smoke.json` and `scenarios/level5-smoke.json` are neutral reference layouts that both use the level-5 Pirate Destroyer hull. `level4-smoke.json` is the leaner loadout: it omits the Launch Pad, Teleporter and Anti-Craft rooms; despite its filename it is not a level-4 hull. The level-4 hull path is covered by `tests/fixtures/level4-scenario.json`. Level 5 adds the Launch Pad and Teleporter to the attacker, the Anti-Craft Laser plus a Bolter to the defender; both have three crew, a `BED:3` bedroom and a connected lift shaft. Each side also carries an `MSL:5` missile launcher loaded with Penetrator Lv5 (`ammo: 40`), an `ENG:5` engine, **10 `Armor Lv5` blocks**, and **2 storage rooms: one `GST:1` Gas Storage and one `MST:1` Mineral Storage**. The armor forms a connected central belt; the storage rooms are layout and strategy fixtures, not resource-economy mechanics. A powered engine contributes its Evasion capacity as the missile-dodge cap (25% for `ENG:5`), scaled by the engine's HP and assigned power. Battles start with evasion full; a disabled, destroyed or underpowered engine lowers the cap, and a repaired/re-powered engine lets the pool refill at a provisional one point per second (40 frames). The exact client formula and regeneration rate are not decoded yet; tracker-specific evasion damage is not modeled. Missiles bypass the shield pool and use the target's current evasion; a dodged missile continues straight instead of impacting. Only the level-5 loadout includes Small Reactor Lv7s and a Shield Generator Lv7 (both legal at ship level 5); the leaner scenario uses lower-tier reactors and shield. Crew 2 is Bobby (Rush), stands in the missile room and has `Use Special Power` in its AI, so the replay shows the ability-ready marker and the use pulse; the level-5 attacker also puts Laura in the teleporter with a boarding ability.
 
 ## Calibrate against a real report
 
@@ -194,4 +194,4 @@ fork first and keep changes focused.
 python -m unittest discover -s tests -v
 ```
 
-The current suite has **140 tests** and also passes inside `python:3.11-slim` (Docker).
+The current suite has **146 tests** and also passes inside `python:3.11-slim` (Docker).

@@ -97,7 +97,7 @@ The following members exist and are the next Phase 0 targets:
 ## Current source tags
 
 - `client`: frame size 40, damage reduction formula.
-- `provisional`: reload modifier curve, AI update order, missile flight model, no-room hull fallback, crew walking interval, shield recharge.
+- `provisional`: reload modifier curve, AI update order, missile flight model, no-room hull fallback, crew walking interval, shield recharge, powered-engine missile evasion (Evasion cap scaled by engine HP/power, current pool refilled at one point per 40 frames; client conversion and regeneration formulas are not decoded).
 - `pixyship`: room, hull, crew, missile and item stats.
 - `report`: reload values are frames and observed shot counts.
 

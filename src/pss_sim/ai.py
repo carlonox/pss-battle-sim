@@ -444,9 +444,11 @@ def _crew_priority(command: AICommand, data: DataStore) -> int:
         action = data.action(command.action_type_id)
     except DataError:
         return 3
-    if action.category == "Target":
-        return 1
+    # Ability first: a target assignment must not move the crew away from the
+    # room where a heal/Rush/system-hack is meant to fire this frame.
     if action.category == "UseSpecialPower":
+        return 1
+    if action.category == "Target":
         return 2
     return 3
 
@@ -493,6 +495,12 @@ def process_crew_ai(
             category = _crew_target_category(action, command.condition_type_id)
             if category is None:
                 continue
+            if category.startswith("Enemy") and not crew.on_enemy_ship:
+                room = ship.rooms.get(crew.room_instance_id)
+                if room is None or room.design.room_type != "Teleport":
+                    # Crew target actions are boarding orders; outside a
+                    # teleporter they would select an unreachable room.
+                    continue
             if category.startswith("Enemy"):
                 target = choose_target(
                     list(enemy.rooms.values()), category[5:], ctx

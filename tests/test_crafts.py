@@ -126,7 +126,7 @@ class CraftFlightTest(unittest.TestCase):
         carrier.rooms["attacker-0"].reload_remaining = 1
         target = defender.rooms["defender-0"]
         before = target.hp
-        events = run_crafts(carrier, defender, 400)
+        events = run_crafts(carrier, defender, 800)
         types = [event.type for event in events]
         self.assertIn("craft_launch", types)
         self.assertIn("craft_attack", types)

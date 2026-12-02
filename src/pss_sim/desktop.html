@@ -187,7 +187,7 @@ function shipEditorSvg(side) {
     out += `<g class="room-hit" data-room-side="${side}" data-room-key="${esc(room.key)}">`;
     out += `<title>${esc(room.short_name)}: click to edit room AI</title>`;
     out += `<rect x="${x+2}" y="${y+2}" width="${room.width*cell-4}" height="${room.height*cell-4}" rx="3" fill="${color}" fill-opacity=".78" stroke="${selected ? "#7aa2ff" : "#dbe4ff"}" stroke-width="${selected ? 2 : 1}" stroke-opacity=".8"/>`;
-    if (room.type === "Lift" && room.sprite && room.sprite.url) {
+    if ((room.type === "Lift" || room.type === "Wall") && room.sprite && room.sprite.url) {
       out += `<svg x="${x}" y="${y}" width="${room.width*cell}" height="${room.height*cell}" viewBox="${room.sprite.x} ${room.sprite.y} ${room.sprite.width} ${room.sprite.height}" preserveAspectRatio="xMidYMid slice"><image href="${room.sprite.url}" x="0" y="0"/></svg>`;
     } else {
       const roomLabel = room.short_name;

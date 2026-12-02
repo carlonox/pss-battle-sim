@@ -127,6 +127,11 @@ class MissileDesign:
     volley_delay_frames: int
     craft_damage: int = 0
     sprite_id: int = 0
+    sprite_source: int = 0
+    sprite_x: int = 0
+    sprite_y: int = 0
+    sprite_width: int = 0
+    sprite_height: int = 0
 
 
 @dataclass(frozen=True)
@@ -221,6 +226,12 @@ class MissileInFlight:
     target_room: str
     remaining_frames: int
     packet: DamagePacket
+    sprite_id: int = 0
+    sprite_source: int = 0
+    sprite_x: int = 0
+    sprite_y: int = 0
+    sprite_width: int = 0
+    sprite_height: int = 0
 
 
 @dataclass
@@ -308,6 +319,10 @@ class Ship:
     crafts: list[Craft] = field(default_factory=list)
     shield_damage_taken: int = 0
     hull_damage_taken: int = 0
+    evasion: int = 0
+    evasion_max: int = 0
+    evasion_initial: int = 0
+    evasion_max_initial: int = 0
 
 
 @dataclass(frozen=True)

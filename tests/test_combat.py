@@ -249,6 +249,20 @@ class CombatTest(unittest.TestCase):
         apply_damage(ship, room, DamagePacket(character=50), MECHANICS)
         self.assertEqual(crew.hp, 50)
 
+    def test_missile_shield_bypass_keeps_shield_and_hits_room(self):
+        room = make_room("A-0", make_design(), 300)
+        ship = make_ship([room], shield=100)
+        result = apply_damage(
+            ship,
+            room,
+            DamagePacket(system=50, hull=50, shield=10),
+            MECHANICS,
+            bypass_shields=True,
+        )
+        self.assertEqual(ship.shield, 100)
+        self.assertEqual(result.shield_damage, 0)
+        self.assertLess(room.hp, 300)
+
     def test_shield_recharges_and_clamps_at_max(self):
         room = make_room("A-0", make_design(), 300)
         ship = make_ship([room], shield=0, shield_max=200)

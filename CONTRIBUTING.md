@@ -50,7 +50,7 @@ game client:
 python -m unittest discover -s tests -v
 ```
 
-The suite currently has **140 tests** and also passes in
+The suite currently has **146 tests** and also passes in
 `python:3.11-slim`:
 
 ```bash

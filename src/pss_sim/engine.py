@@ -6,7 +6,7 @@ import random
 
 from .ai import is_targetable, process_boarder_ai, process_ship_ai
 from .builder import build_ship
-from .combat import apply_damage, recharge_shield
+from .combat import apply_damage, recharge_shield, tick_evasion
 from .crafts import tick_crafts
 from .crew import tick_crew, tick_medical
 from .boarding import tick_crew_combat, tick_teleport
@@ -67,6 +67,13 @@ def _select_target(room: Room, enemy: Ship) -> Room | None:
     return _first_alive_room(enemy)
 
 
+# PSSCombat gives 12 px/frame for missiles. The user's battle observation is
+# ~3 s for a 29-column hull, so scale the front distance by the two hull widths
+# instead of forcing the old 3500 px fixed field.
+MISSILE_CELL_PIXELS = 25
+MISSILE_PIXELS_PER_FRAME = 12
+
+
 def launch_missile(
     ship: Ship,
     enemy: Ship,
@@ -74,8 +81,12 @@ def launch_missile(
     missile: MissileDesign,
 ) -> MissileInFlight:
     target = _select_target(room, enemy)
-    distance = (ship.hull_design.columns + enemy.hull_design.columns) * 25
-    flight_frames = max(1, distance // max(1, missile.speed))
+    distance = (
+        ship.hull_design.columns + enemy.hull_design.columns
+    ) * MISSILE_CELL_PIXELS
+    flight_frames = max(
+        1, round(distance / MISSILE_PIXELS_PER_FRAME)
+    )
     packet = DamagePacket(
         system=missile.system_damage,
         hull=missile.hull_damage,
@@ -89,6 +100,12 @@ def launch_missile(
         target_room=target.instance_id if target is not None else "",
         remaining_frames=flight_frames,
         packet=packet,
+        sprite_id=missile.sprite_id,
+        sprite_source=missile.sprite_source,
+        sprite_x=missile.sprite_x,
+        sprite_y=missile.sprite_y,
+        sprite_width=missile.sprite_width,
+        sprite_height=missile.sprite_height,
     )
     ship.missiles.append(in_flight)
     room.missiles_fired += 1
@@ -122,11 +139,24 @@ def tick_missiles(
                     side=ship.side,
                     room=missile.source_room,
                     target=target.instance_id if target else None,
+                    data={
+                        "missile_sprite_id": missile.sprite_id,
+                        "missile_sprite_source": missile.sprite_source,
+                        "missile_sprite_x": missile.sprite_x,
+                        "missile_sprite_y": missile.sprite_y,
+                        "missile_sprite_width": missile.sprite_width,
+                        "missile_sprite_height": missile.sprite_height,
+                    },
                 )
             )
             continue
         if target is None:
-            amount = max(0, missile.packet.system + missile.packet.hull)
+            amount = max(
+                0,
+                missile.packet.system
+                + missile.packet.hull
+                + missile.packet.shield,
+            )
             applied = min(amount, enemy.hull)
             enemy.hull -= applied
             enemy.hull_damage_taken += amount
@@ -149,7 +179,9 @@ def tick_missiles(
                 )
             )
             continue
-        result = apply_damage(enemy, target, missile.packet, mechanics)
+        result = apply_damage(
+            enemy, target, missile.packet, mechanics, bypass_shields=True
+        )
         events.append(
             Event(
                 frame=frame,
@@ -222,6 +254,8 @@ class BattleEngine:
             allocate_power(defender)
             events.extend(self._tick_weapons(attacker, defender, frame, rng))
             events.extend(self._tick_weapons(defender, attacker, frame, rng))
+            tick_evasion(attacker, frame)
+            tick_evasion(defender, frame)
             events.extend(
                 tick_missiles(attacker, defender, self.mechanics, frame, rng)
             )
@@ -301,6 +335,11 @@ class BattleEngine:
                     data={
                         "flight": in_flight.remaining_frames,
                         "missile_sprite_id": missile.sprite_id,
+                        "missile_sprite_source": missile.sprite_source,
+                        "missile_sprite_x": missile.sprite_x,
+                        "missile_sprite_y": missile.sprite_y,
+                        "missile_sprite_width": missile.sprite_width,
+                        "missile_sprite_height": missile.sprite_height,
                     },
                 )
             )

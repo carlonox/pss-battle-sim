@@ -427,6 +427,31 @@ class DataStore:
                 if isinstance(raw.get("sprite"), dict)
                 else xml_raw.get("sprite_id", 0)
             ),
+            sprite_source=_points(
+                raw.get("sprite", {}).get("source", 0)
+                if isinstance(raw.get("sprite"), dict)
+                else 0
+            ),
+            sprite_x=_points(
+                raw.get("sprite", {}).get("x", 0)
+                if isinstance(raw.get("sprite"), dict)
+                else 0
+            ),
+            sprite_y=_points(
+                raw.get("sprite", {}).get("y", 0)
+                if isinstance(raw.get("sprite"), dict)
+                else 0
+            ),
+            sprite_width=_points(
+                raw.get("sprite", {}).get("width", 0)
+                if isinstance(raw.get("sprite"), dict)
+                else 0
+            ),
+            sprite_height=_points(
+                raw.get("sprite", {}).get("height", 0)
+                if isinstance(raw.get("sprite"), dict)
+                else 0
+            ),
         )
         self._missile_cache[design_id] = design
         return design

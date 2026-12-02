@@ -58,6 +58,7 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(report["frames"], 1917)
         self.assertEqual(report["seed"], 7)
         self.assertIn("data_manifest_hash", report)
+        self.assertIn("evasion_initial", report["attacker"])
 
     def test_native_report_includes_room_ai_names(self):
         result = copy.deepcopy(RESULT)

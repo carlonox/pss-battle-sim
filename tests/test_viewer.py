@@ -51,6 +51,9 @@ class ViewerTest(unittest.TestCase):
             self.assertIn("TIMELINE", text)
             self.assertIn('id="beams"', text)
             self.assertIn('id="inspector"', text)
+            self.assertIn("evasion_initial", text)
+            self.assertIn("missile_sprite_source", text)
+            self.assertIn("missile_dodged", text)
             self.assertIn("visualizer.html", str(path))
 
     def test_zoom_controls_transform_both_ship_stages(self):
@@ -74,6 +77,16 @@ class ViewerTest(unittest.TestCase):
             self.assertIn('classList.toggle("flash"', text)
             self.assertIn('animationName !== "shield-flash"', text)
             self.assertIn('shieldFlash[e.currentTarget.id === "aura-a" ? "attacker" : "defender"] = -1', text)
+
+    def test_crew_ability_events_mark_ready_used_and_render_pulse(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = write_viewer(RESULT, Path(tmp)).read_text(encoding="utf-8")
+            self.assertIn('e.type === "crew_ability"', text)
+            self.assertIn("c.abilityUsed = true", text)
+            self.assertIn("c.abilityPulse = frame", text)
+            self.assertIn('class="ability-ready"', text)
+            self.assertIn('class="ability-used"', text)
+            self.assertIn("c.abilityPulse >= 0", text)
 
     def test_craft_events_create_orbit_sprites_and_destruction(self):
         result = BattleResult(

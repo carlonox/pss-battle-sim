@@ -37,6 +37,8 @@ main { padding:16px; display:grid; gap:16px; }
 #beams { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:4; background:transparent; }
 .room-hit { cursor:pointer; }
 .crew-hit { cursor:pointer; }
+.ability-ready { color:var(--ok); font-weight:700; }
+.ability-used { color:var(--muted); }
 .inspector { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; color:var(--muted); min-height:54px; }
 .inspector strong { color:var(--fg); }
 .inspector .ai { color:var(--fg); font:12px/1.55 ui-monospace,Consolas,monospace; }
@@ -95,8 +97,11 @@ function initialShip(ship, crew) {
   for (const r of ship.rooms) {
     rooms[r.instance_id] = {...r, hp: r.hp_initial || r.hp_max, power: r.power_initial || 0, ammo: r.ammo_initial || 0, ammo_name: r.ammo_initial ? r.ammo_name : "", reload: r.reload_frames || 0};
   }
-  return { ...ship, hull: ship.hull_max, shield: ship.shield_max, rooms,
-    crew: crew.map(c => ({...c, hp: c.hp_max, room: c.initial_room_instance_id || c.room_instance_id, dead: false, reload: c.reload_frames || 0, side: c.side || ship.side})),
+  return { ...ship, hull: ship.hull_max, shield: ship.shield_max,
+    evasion: ship.evasion_initial ?? ship.evasion_max,
+    evasion_max: ship.evasion_max_initial ?? ship.evasion_max,
+    rooms,
+    crew: crew.map(c => ({...c, hp: c.hp_max, room: c.initial_room_instance_id || c.room_instance_id, dead: false, reload: c.reload_frames || 0, side: c.side || ship.side, abilityUsed: false, abilityPulse: -1})),
     crafts: [] };
 }
 function reset() {
@@ -111,8 +116,8 @@ function reset() {
 }
 function other(side) { return side === "attacker" ? "defender" : "attacker"; }
 function roomOf(ship, id) { return id ? ship.rooms[id] : null; }
-function effect(side, from, to, kind, sprite) {
-  effects.push({side, from, to, kind, sprite: sprite || "", until: frame + 12});
+function effect(side, from, to, kind, sprite, duration = 12) {
+  effects.push({side, from, to, kind, sprite: sprite || "", duration, until: frame + duration});
   if (effects.length > 40) effects.shift();
 }
 function eventSprite(data) {
@@ -120,6 +125,16 @@ function eventSprite(data) {
   if (data.missile_sprite) return data.missile_sprite;
   if (data.projectile_sprite_url) return data.projectile_sprite_url;
   if (data.missile_sprite_url) return data.missile_sprite_url;
+  const source = data.missile_sprite_source || data.projectile_sprite_source;
+  if (source) {
+    return {
+      url: `https://pixyship.com/sprites/${source}.png`,
+      x: data.missile_sprite_x || data.projectile_sprite_x || 0,
+      y: data.missile_sprite_y || data.projectile_sprite_y || 0,
+      w: data.missile_sprite_width || data.projectile_sprite_width || 0,
+      h: data.missile_sprite_height || data.projectile_sprite_height || 0,
+    };
+  }
   const id = data.projectile_sprite_id || data.missile_sprite_id;
   return id ? `https://pixyship.com/sprites/${id}.png` : "";
 }
@@ -173,6 +188,13 @@ function applyEvent(e) {
   } else if (e.type === "crew_heal") {
     const healed = ship.crew.find(x => x.instance_id === e.data.crew);
     if (healed) { healed.hp = e.data.hp; healed.dead = healed.hp <= 0; }
+  } else if (e.type === "crew_ability" || e.type === "ability_unsupported") {
+    const allCrew = [...ship.crew, ...enemy.crew];
+    const c = allCrew.find(x => x.instance_id === e.data.crew);
+    if (c) {
+      c.abilityUsed = true;
+      if (e.type === "crew_ability") c.abilityPulse = frame;
+    }
   } else if (e.type === "shield_recharge") {
     ship.shield = e.data.shield;
     const shieldRoom = roomOf(ship, e.room);
@@ -181,9 +203,12 @@ function applyEvent(e) {
     const shotRoom = roomOf(ship, e.room);
     if (shotRoom) shotRoom.reload = shotRoom.reload_frames || 0;
     const data = e.data || {};
-    effect(e.side, e.room, e.target, e.type, eventSprite(data));
+    effect(
+      e.side, e.room, e.target, e.type, eventSprite(data),
+      e.type === "missile_launch" ? Math.max(1, Number(data.flight) || 12) : 12
+    );
   } else if (e.type === "missile_hit" || e.type === "missile_dodged") {
-    effect(e.side, e.room, e.target, e.type);
+    effect(e.side, e.room, e.target, e.type, eventSprite(e.data || {}));
   } else if (e.type === "craft_launch") {
     const d = e.data || {};
     ship.crafts = ship.crafts || [];
@@ -264,7 +289,10 @@ function shipSvg(side) {
     out += `<title>${esc(r.short_name || r.type)}: click to inspect AI</title>`;
     const isWall = r.type === "Wall";
     out += `<rect x="${x+2}" y="${y+2}" width="${r.width*cell-4}" height="${r.height*cell-4}" rx="${isWall ? 0 : 4}" fill="${isWall ? "#182238" : color}" fill-opacity="${destroyed ? .25 : (isWall ? 1 : .78)}" stroke="${isWall ? "none" : (destroyed ? "#ff7a90" : "#eef3ff")}" stroke-width="1" stroke-opacity=".65"/>`;
-    if (r.type === "Lift") {
+    const roomSprite = r.sprite && r.sprite.url ? r.sprite : null;
+    if ((r.type === "Lift" || isWall) && roomSprite) {
+      out += spriteMarkup(roomSprite, x, y, r.width*cell, r.height*cell);
+    } else if (r.type === "Lift") {
       const cx = x + r.width * cell / 2;
       out += `<line x1="${cx}" y1="${y+4}" x2="${cx}" y2="${y+r.height*cell-4}" stroke="#dbe4ff" stroke-width="2"/>`;
       out += `<path d="M${cx-3} ${y+7} L${cx} ${y+4} L${cx+3} ${y+7}" fill="none" stroke="#dbe4ff" stroke-width="1.4"/>`;
@@ -294,7 +322,6 @@ function shipSvg(side) {
       out += `<rect x="${x+4}" y="${y+r.height*cell-3}" width="24" height="2" fill="#2b2f3d"/>`;
       out += `<rect x="${x+4}" y="${y+r.height*cell-3}" width="${24*ready}" height="2" fill="#7aa2ff"/>`;
     }
-    if (r.type === "Missile" && (r.ammo_name || r.ammo)) out += `<text x="${x+4}" y="${y+r.height*cell-16}" font-size="7" fill="#3a1b05">${esc(r.ammo_name || ("A"+r.ammo))}</text>`;
     if (destroyed) out += `<text x="${x+r.width*cell/2}" y="${y+r.height*cell/2+4}" text-anchor="middle" font-size="14" fill="#ff7a90" font-weight="700">X</text>`;
     out += "</g>";
   }
@@ -313,7 +340,8 @@ function shipSvg(side) {
     const base = (c.name || "?").slice(0, 2);
     const label = nameTotals[base] > 1 ? base + (++nameSeen[base]) : base;
     out += `<g class="crew-hit" data-side="${side}" data-crew="${esc(c.instance_id)}">`;
-    out += `<title>${esc(c.name)}: click for stats and crew AI</title>`;
+    const abilityState = c.ability_type ? (c.abilityUsed ? "used" : "ready") : "";
+    out += `<title>${esc(c.name)}${abilityState ? `: ability ${abilityState}` : ""}; click for stats and crew AI</title>`;
     const hpRatio = c.hp_max > 0 ? Math.max(0, Math.min(1, c.hp / c.hp_max)) : 0;
     const sideColor = c.side === "attacker" ? "#ff5c7a" : "#5aa9e6";
     if (c.dead) {
@@ -329,6 +357,14 @@ function shipSvg(side) {
     } else {
       out += `<circle cx="${x}" cy="${y}" r="4" fill="${c.dead ? "#4a5678" : sideColor}" stroke="#0b1020"/>`;
       out += `<text x="${x}" y="${y+2.5}" text-anchor="middle" font-size="5" fill="#0b1020" font-weight="700">${esc(label)}</text>`;
+    }
+    if (c.ability_type) {
+      out += `<circle cx="${x+7}" cy="${y-7}" r="2.2" fill="${c.abilityUsed ? "#4a5678" : "#6ee7a8"}" stroke="#0b1020" stroke-width=".7"/>`;
+    }
+    if (c.abilityPulse >= 0 && frame - c.abilityPulse < 18) {
+      const age = Math.max(0, Math.min(1, (frame - c.abilityPulse) / 18));
+      out += `<circle cx="${x}" cy="${y}" r="${8 + 16*age}" fill="none" stroke="#ffd166" stroke-width="2" stroke-opacity="${1-age}"/>`;
+      out += `<circle cx="${x}" cy="${y}" r="${3 + 5*age}" fill="#fff4c2" fill-opacity="${1-age}"/>`;
     }
     out += `<rect x="${x-5}" y="${y+5}" width="10" height="2" fill="#2b2f3d"/>`;
     out += `<rect x="${x-5}" y="${y+5}" width="${10*hpRatio}" height="2" fill="${hpRatio > .5 ? "#6ee7a8" : "#ff7a90"}"/>`;
@@ -366,13 +402,17 @@ function shipSvg(side) {
     const orbitScale = (50 + (craft.attack_distance || 0)) / 250;
     const rx = w * 0.58 * orbitScale;
     const ry = (h * 0.78 + 18) * orbitScale;
-    const phase = craft.orbit_phase || 0;
+    // Orbit entry is the top of the enemy ship, not the left/right edge.
+    const phase = -Math.PI / 2;
     const arrival = (craft.launch_frame || 0) + travel;
-    const orbitAngle = phase + Math.max(0, frame - arrival) * 0.018;
-    const approachX = cx + Math.cos(phase) * rx;
-    const approachY = cy + Math.sin(phase) * ry;
+    const orbitAngle = phase + Math.max(0, frame - arrival) * 0.008;
+    const approachX = cx;
+    const approachY = cy - ry;
     const orbitX = cx + Math.cos(orbitAngle) * rx;
     const orbitY = cy + Math.sin(orbitAngle) * ry;
+    if (frame >= arrival) {
+      out += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#7fd7ff" stroke-opacity=".18" stroke-dasharray="4 7"/>`;
+    }
     let x = orbitX, y = orbitY, heading = Math.atan2(Math.cos(orbitAngle) * ry, -Math.sin(orbitAngle) * rx) * 180 / Math.PI;
     const half = travel / 2;
     if (elapsed < half) continue;
@@ -446,6 +486,15 @@ function roomGeometry(side, room) {
     hh: room.height * CELL * scaleY / 2,
   };
 }
+function spriteMarkup(sprite, x, y, width, height) {
+  if (!sprite) return "";
+  if (typeof sprite === "string") {
+    return `<image href="${esc(sprite)}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet"/>`;
+  }
+  const sw = sprite.w || sprite.width || 0;
+  const sh = sprite.h || sprite.height || 0;
+  return `<svg x="${x}" y="${y}" width="${width}" height="${height}" viewBox="${sprite.x} ${sprite.y} ${sw} ${sh}" preserveAspectRatio="xMidYMid meet"><image href="${esc(sprite.url)}" x="0" y="0"/></svg>`;
+}
 function renderBeams() {
   const host = document.getElementById("ships");
   const svg = document.getElementById("beams");
@@ -471,19 +520,24 @@ function renderBeams() {
     const edge = Math.min(tx, ty);
     const x1 = a.cx + ux * edge, y1 = a.cy + uy * edge;
     const isMissile = fx.kind.startsWith("missile");
+    const dodged = fx.kind === "missile_dodged";
+    const inFlight = fx.kind === "missile_launch";
     const color = isMissile ? "#f08a4b" : "#ff5f7a";
-    const t = 1 - remaining / 12;
+    const duration = Math.max(1, fx.duration || 12);
+    const t = 1 - remaining / duration;
     const mx = a.cx + (b.cx - a.cx) * t;
     const my = a.cy + (b.cy - a.cy) * t;
+    const endX = dodged ? b.cx + ux * 220 : (inFlight ? mx : b.cx);
+    const endY = dodged ? b.cy + uy * 220 : (inFlight ? my : b.cy);
     const sprite = fx.sprite || (isMissile ? "https://pixyship.com/sprites/1557.png" : "");
     if (isMissile) {
-      out += `<line x1="${x1}" y1="${y1}" x2="${b.cx}" y2="${b.cy}" stroke="${color}" stroke-width="2.5" stroke-dasharray="6 5" stroke-opacity="${0.45*alpha}" stroke-linecap="round"/>`;
-      if (sprite) out += `<image href="${esc(sprite)}" x="${mx-10}" y="${my-4}" width="20" height="8" preserveAspectRatio="xMidYMid meet"/>`;
-      out += `<circle cx="${b.cx}" cy="${b.cy}" r="5" fill="${color}" fill-opacity="${0.35*alpha}"/>`;
+      out += `<line x1="${x1}" y1="${y1}" x2="${endX}" y2="${endY}" stroke="${color}" stroke-width="2.5" stroke-dasharray="6 5" stroke-opacity="${0.45*alpha}" stroke-linecap="round"/>`;
+      if (sprite) out += spriteMarkup(sprite, mx-10, my-4, 20, 8);
+      if (!dodged && !inFlight) out += `<circle cx="${b.cx}" cy="${b.cy}" r="5" fill="${color}" fill-opacity="${0.35*alpha}"/>`;
     } else {
       out += `<line x1="${x1}" y1="${y1}" x2="${b.cx}" y2="${b.cy}" stroke="${color}" stroke-width="8" stroke-opacity="${0.16*alpha}" stroke-linecap="round"/>`;
       out += `<line x1="${x1}" y1="${y1}" x2="${b.cx}" y2="${b.cy}" stroke="#fff4f7" stroke-width="1.7" stroke-opacity="${0.95*alpha}" stroke-linecap="round"/>`;
-      if (sprite) out += `<image href="${esc(sprite)}" x="${mx-10}" y="${my-4}" width="20" height="8" preserveAspectRatio="xMidYMid meet"/>`;
+      if (sprite) out += spriteMarkup(sprite, mx-10, my-4, 20, 8);
       out += `<circle cx="${b.cx}" cy="${b.cy}" r="5.5" fill="${color}" fill-opacity="${0.42*alpha}" stroke="#fff" stroke-opacity="${0.7*alpha}"/>`;
     }
   }
@@ -503,9 +557,10 @@ function showRoom(side, id) {
   const power = room.power_gen > 0
     ? `generates ${Math.floor(room.power_gen * (room.hp_max ? Math.max(0, Math.min(1, room.hp / room.hp_max)) : 0))}`
     : `power ${room.power} / ${room.power_use}`;
+  const ammo = room.ammo_name ? ` · ammo ${esc(room.ammo_name)}` : "";
   document.getElementById("inspector").innerHTML =
     `<strong>${esc(side)} · ${esc(room.short_name || room.type)}</strong> ` +
-    `<span class="small">HP ${(room.hp/100).toFixed(1)} / ${(room.hp_max/100).toFixed(1)} · armor ${(room.armor || 0).toFixed(2)} · ${power}</span>` +
+    `<span class="small">HP ${(room.hp/100).toFixed(1)} / ${(room.hp_max/100).toFixed(1)} · armor ${(room.armor || 0).toFixed(2)} · ${power}${ammo}</span>` +
     `<div class="ai">${aiText(room.ai)}</div>${crew}`;
 }
 function showCrew(side, id) {
@@ -514,9 +569,12 @@ function showCrew(side, id) {
   if (!c) return;
   const stat = (label, value) => `<span class="small">${label} ${(value/100).toFixed(2)}</span>`;
   const ability = c.ability_name || c.special_ability || ("type " + c.ability_type);
+  const abilityStatus = c.ability_type
+    ? (c.abilityUsed ? '<span class="ability-used">USED</span>' : '<span class="ability-ready">READY</span>')
+    : "";
   document.getElementById("inspector").innerHTML =
     `<strong>${esc(side)} · ${esc(c.name)} · L${c.level}</strong> ` +
-    `<span class="small">HP ${(c.hp/100).toFixed(1)} / ${(c.hp_max/100).toFixed(1)} · ability ${esc(ability)}</span>` +
+    `<span class="small">HP ${(c.hp/100).toFixed(1)} / ${(c.hp_max/100).toFixed(1)} · ability ${esc(ability)} ${abilityStatus}</span>` +
     `<div class="small">${stat("ATK", c.attack)} · ${stat("RPR", c.repair)} · ${stat("WPN", c.weapon)} · ` +
     `${stat("SCI", c.science)} · ${stat("PLT", c.pilot)} · ${stat("ENG", c.engine)} · ${stat("ABL", c.ability)}</div>` +
     `<div class="ai">${aiText(c.ai)}</div>`;
@@ -526,6 +584,7 @@ function shipBars(side, el) {
   const used = Object.values(s.rooms).reduce((a, r) => a + ((r.hp > 0 ? r.power : 0) || 0), 0);
   const gen = Object.values(s.rooms).reduce((a, r) => a + (r.power_gen || 0) * (r.hp_max ? Math.max(0, Math.min(1, r.hp / r.hp_max)) : 0), 0);
   el.innerHTML = bar("Hull", s.hull, s.hull_max, "#6ee7a8") + bar("Shield", s.shield, s.shield_max, "#5aa9e6") +
+    `<div class="small">Evasion: ${s.evasion} / ${s.evasion_max}</div>` +
     `<div class="small">Power: ${used} used / ${gen} generated</div>`;
 }
 function renderAura(side) {

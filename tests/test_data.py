@@ -42,7 +42,10 @@ class DataStoreTest(unittest.TestCase):
         self.assertEqual(store.crew(1).name, "Laura")
         self.assertEqual(store.crew(1).hp, (200, 600))
         self.assertEqual(store.item(1).weapon, 500)
-        self.assertEqual(store.missile(4).shield_damage, 500)
+        missile = store.missile(4)
+        self.assertEqual(missile.shield_damage, 500)
+        self.assertEqual(missile.sprite_source, 688)
+        self.assertEqual(missile.sprite_width, 20)
 
     def test_shield_room_capacity_is_kept_in_points(self):
         store = DataStore(FIXTURES)
