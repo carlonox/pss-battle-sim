@@ -392,34 +392,33 @@ function shipSvg(side) {
   }
   // Enemy crafts orbit this ship only after they arrive.
   for (const [i, craft] of (enemy.crafts || []).entries()) {
-    const orbit = (craft.attack_distance || 0) + 50;
+    const attackRange = Math.max(0, craft.attack_range || 0);
+    const orbit = attackRange;
     const speed = Math.max(1, craft.speed || 5);
     const travel = Math.max(1, (craft.start_distance - orbit) / speed);
     const elapsed = frame - (craft.launch_frame || 0);
     const cx = w / 2, cy = h / 2;
-    // Orbit radius follows 50 + AttackDistance: Scout (150) sits inside a
-    // Corsair (200) by 50 client units, matching the game replay.
-    const orbitScale = (50 + (craft.attack_distance || 0)) / 250;
+    const orbitScale = attackRange > 0 ? attackRange / 850 : 0;
     const rx = w * 0.58 * orbitScale;
     const ry = (h * 0.78 + 18) * orbitScale;
-    // Orbit entry is the top of the enemy ship, not the left/right edge.
     const phase = -Math.PI / 2;
     const arrival = (craft.launch_frame || 0) + travel;
-    // A full lap is ~25 s at 40 fps: 2*pi / (25*40) ~= 0.0063 rad/frame.
     const orbitAngle = phase + Math.max(0, frame - arrival) * 0.0063;
     const approachX = cx;
-    const approachY = cy - ry;
+    const approachY = attackRange > 0 ? cy - ry : cy;
     const orbitX = cx + Math.cos(orbitAngle) * rx;
     const orbitY = cy + Math.sin(orbitAngle) * ry;
-    if (frame >= arrival) {
+    if (attackRange > 0 && frame >= arrival) {
       out += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#7fd7ff" stroke-opacity=".18" stroke-dasharray="4 7"/>`;
     }
-    let x = orbitX, y = orbitY, heading = Math.atan2(Math.cos(orbitAngle) * ry, -Math.sin(orbitAngle) * rx) * 180 / Math.PI;
-    const half = travel / 2;
-    if (elapsed < half) continue;
+    let x = attackRange > 0 ? orbitX : approachX;
+    let y = attackRange > 0 ? orbitY : approachY;
+    let heading = attackRange > 0
+      ? Math.atan2(Math.cos(orbitAngle) * ry, -Math.sin(orbitAngle) * rx) * 180 / Math.PI
+      : Math.atan2(approachY - h/2, approachX - (mirror ? 0 : w)) * 180 / Math.PI;
     if (elapsed < travel) {
       const entryX = mirror ? 0 : w;
-      const t = Math.max(0, Math.min(1, (elapsed - half) / half));
+      const t = Math.max(0, Math.min(1, elapsed / travel));
       x = entryX + (approachX - entryX) * t;
       y = (h/2) + (approachY - h/2) * t;
       heading = Math.atan2(approachY - h/2, approachX - entryX) * 180 / Math.PI;
@@ -487,14 +486,17 @@ function roomGeometry(side, room) {
     hh: room.height * CELL * scaleY / 2,
   };
 }
-function spriteMarkup(sprite, x, y, width, height) {
+function spriteMarkup(sprite, x, y, width, height, angle = 0) {
   if (!sprite) return "";
+  let content;
   if (typeof sprite === "string") {
-    return `<image href="${esc(sprite)}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet"/>`;
+    content = `<image href="${esc(sprite)}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet"/>`;
+  } else {
+    const sw = sprite.w || sprite.width || 0;
+    const sh = sprite.h || sprite.height || 0;
+    content = `<svg x="${x}" y="${y}" width="${width}" height="${height}" viewBox="${sprite.x} ${sprite.y} ${sw} ${sh}" preserveAspectRatio="xMidYMid meet"><image href="${esc(sprite.url)}" x="0" y="0"/></svg>`;
   }
-  const sw = sprite.w || sprite.width || 0;
-  const sh = sprite.h || sprite.height || 0;
-  return `<svg x="${x}" y="${y}" width="${width}" height="${height}" viewBox="${sprite.x} ${sprite.y} ${sw} ${sh}" preserveAspectRatio="xMidYMid meet"><image href="${esc(sprite.url)}" x="0" y="0"/></svg>`;
+  return angle ? `<g transform="rotate(${angle} ${x+width/2} ${y+height/2})">${content}</g>` : content;
 }
 function renderBeams() {
   const host = document.getElementById("ships");
@@ -526,14 +528,19 @@ function renderBeams() {
     const color = isMissile ? "#f08a4b" : "#ff5f7a";
     const duration = Math.max(1, fx.duration || 12);
     const t = 1 - remaining / duration;
-    const mx = a.cx + (b.cx - a.cx) * t;
-    const my = a.cy + (b.cy - a.cy) * t;
+    let mx = a.cx + (b.cx - a.cx) * t;
+    let my = a.cy + (b.cy - a.cy) * t;
     const endX = dodged ? b.cx + ux * 220 : (inFlight ? mx : b.cx);
     const endY = dodged ? b.cy + uy * 220 : (inFlight ? my : b.cy);
+    if (dodged) {
+      mx = x1 + (endX - x1) * t;
+      my = y1 + (endY - y1) * t;
+    }
     const sprite = fx.sprite || (isMissile ? "https://pixyship.com/sprites/1557.png" : "");
     if (isMissile) {
+      const angle = Math.atan2(b.cy - y1, b.cx - x1) * 180 / Math.PI;
       out += `<line x1="${x1}" y1="${y1}" x2="${endX}" y2="${endY}" stroke="${color}" stroke-width="2.5" stroke-dasharray="6 5" stroke-opacity="${0.45*alpha}" stroke-linecap="round"/>`;
-      if (sprite) out += spriteMarkup(sprite, mx-10, my-4, 20, 8);
+      if (sprite) out += spriteMarkup(sprite, mx-10, my-4, 20, 8, angle);
       if (!dodged && !inFlight) out += `<circle cx="${b.cx}" cy="${b.cy}" r="5" fill="${color}" fill-opacity="${0.35*alpha}"/>`;
     } else {
       out += `<line x1="${x1}" y1="${y1}" x2="${b.cx}" y2="${b.cy}" stroke="${color}" stroke-width="8" stroke-opacity="${0.16*alpha}" stroke-linecap="round"/>`;

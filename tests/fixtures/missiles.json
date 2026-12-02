@@ -1,4 +1,24 @@
 {
+  "39": {
+    "id": 39,
+    "name": "Penetrator Lv5",
+    "system_damage": 0.0,
+    "hull_damage": 1.0,
+    "shield_damage": 6.5,
+    "character_damage": 0.0,
+    "direct_system_damage": 0.0,
+    "speed": 35.0,
+    "volley": 1,
+    "volley_delay": 0,
+    "sprite": {
+      "id": 1579,
+      "source": 688,
+      "x": 102,
+      "y": 39,
+      "width": 29,
+      "height": 10
+    }
+  },
   "4": {
     "id": 4,
     "name": "Rocket",

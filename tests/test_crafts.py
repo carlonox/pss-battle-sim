@@ -126,7 +126,7 @@ class CraftFlightTest(unittest.TestCase):
         carrier.rooms["attacker-0"].reload_remaining = 1
         target = defender.rooms["defender-0"]
         before = target.hp
-        events = run_crafts(carrier, defender, 800)
+        events = run_crafts(carrier, defender, 1000)
         types = [event.type for event in events]
         self.assertIn("craft_launch", types)
         self.assertIn("craft_attack", types)
@@ -139,7 +139,7 @@ class CraftFlightTest(unittest.TestCase):
                 )
         self.assertEqual(
             carrier.crafts[0].distance,
-            carrier.crafts[0].design.attack_distance + 50,
+            carrier.crafts[0].design.attack_range,
         )
         hit = next(event for event in events if event.type == "craft_hit")
         self.assertIn("craft", hit.data)

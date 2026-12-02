@@ -174,11 +174,11 @@ def apply_damage(
             room.hp -= min(direct, room.hp)
 
     if bypass_shields:
-        # Missiles pass through the shield pool. Their shield-channel damage
-        # is treated as hull damage; no shield points are consumed.
+        # Missiles pass through the shield pool. The shield channel has no
+        # target once shields are bypassed; do not convert it into hull damage.
         packet = DamagePacket(
             system=max(0, packet.system),
-            hull=max(0, packet.hull) + max(0, packet.shield),
+            hull=max(0, packet.hull),
             character=max(0, packet.character),
         )
         absorbed = 0

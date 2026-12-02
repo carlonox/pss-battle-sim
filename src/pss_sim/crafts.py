@@ -69,14 +69,20 @@ def allowed_craft_designs(room: Room, data: DataStore) -> list[CraftDesign]:
     ]
 
 
-CRAFT_FIELD_DISTANCE = 3500
+CRAFT_IMPACT_DISTANCE = 3500
+CRAFT_ORBIT_DISTANCE = 4070
 
 
-def _fleet_distance(left: Ship, right: Ship) -> int:
-    # Bombshell Lv4 (17, orbit 50) ≈5.1 s; Corsair Lv6 (7, orbit 250)
-    # ≈11.6 s; both fit a 3500 px field.
+def _fleet_distance(left: Ship, right: Ship, design: CraftDesign) -> int:
+    # Bombshell (speed 17, no attack range) impacts from 3500: ~5.2 s.
+    # Corsair Lv6 (speed 7, attack range 850) orbits from 4070: ~11.5 s.
+    base = (
+        CRAFT_IMPACT_DISTANCE
+        if design.attack_range <= 0
+        else CRAFT_ORBIT_DISTANCE
+    )
     return max(
-        CRAFT_FIELD_DISTANCE,
+        base,
         (left.hull_design.columns + right.hull_design.columns) * CELL_UNITS,
     )
 
@@ -100,14 +106,13 @@ def _nearest_room(craft: Craft, enemy: Ship) -> tuple[Room, int] | None:
     if craft.target_room is not None:
         target = enemy.rooms.get(craft.target_room)
         if target is not None:
-            distance = craft.distance + _front_offset(enemy, target)
-            if distance <= craft.design.attack_range:
-                return (target, distance)
+            if craft.distance <= craft.design.attack_range:
+                return (target, craft.distance)
     best: tuple[Room, int] | None = None
     for room in enemy.rooms.values():
         if not is_targetable(room):
             continue
-        distance = craft.distance + _front_offset(enemy, room)
+        distance = craft.distance
         if distance > craft.design.attack_range:
             continue
         if best is None or distance < best[1]:
@@ -146,7 +151,7 @@ def _launch_craft(
         design=design,
         carrier_room=room.instance_id,
         hp=design.hp,
-        distance=_fleet_distance(ship, enemy),
+        distance=_fleet_distance(ship, enemy, design),
         reload_remaining=design.reload,
     )
     room.shots_fired += 1
@@ -261,7 +266,11 @@ def _tick_craft(
                 _craft_hit(craft, enemy, data, mechanics, target, frame)
             )
         return events
-    orbit = craft.design.attack_distance + ORBIT_PADDING
+    orbit = (
+        craft.design.attack_range
+        if craft.design.attack_range > 0
+        else 0
+    )
     if craft.distance > orbit:
         craft.distance = max(
             orbit, craft.distance - craft.design.flight_speed

@@ -73,11 +73,9 @@ def _select_target(room: Room, enemy: Ship) -> Room | None:
     return _first_alive_room(enemy)
 
 
-# PSSCombat gives 12 px/frame for missiles. The user's battle observation is
-# ~3 s for a 29-column hull, so scale the front distance by the two hull widths
-# instead of forcing the old 3500 px fixed field.
-MISSILE_CELL_PIXELS = 25
-MISSILE_PIXELS_PER_FRAME = 12
+# Game MissileDesigns gives Penetrator Speed=35. Use the game speed directly
+# with the 3500 px field (~100 frames / 2.5 s); the wiki's 12 px/frame is stale.
+MISSILE_FIELD_DISTANCE = 3500
 
 
 def launch_missile(
@@ -87,12 +85,8 @@ def launch_missile(
     missile: MissileDesign,
 ) -> MissileInFlight:
     target = _select_target(room, enemy)
-    distance = (
-        ship.hull_design.columns + enemy.hull_design.columns
-    ) * MISSILE_CELL_PIXELS
-    flight_frames = max(
-        1, round(distance / MISSILE_PIXELS_PER_FRAME)
-    )
+    distance = MISSILE_FIELD_DISTANCE
+    flight_frames = max(1, round(distance / max(1, missile.speed)))
     packet = DamagePacket(
         system=missile.system_damage,
         hull=missile.hull_damage,
@@ -159,9 +153,7 @@ def tick_missiles(
         if target is None:
             amount = max(
                 0,
-                missile.packet.system
-                + missile.packet.hull
-                + missile.packet.shield,
+                missile.packet.system + missile.packet.hull,
             )
             applied = min(amount, enemy.hull)
             enemy.hull -= applied

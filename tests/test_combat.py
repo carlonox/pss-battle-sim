@@ -261,6 +261,7 @@ class CombatTest(unittest.TestCase):
         )
         self.assertEqual(ship.shield, 100)
         self.assertEqual(result.shield_damage, 0)
+        self.assertEqual(result.hull_damage, 50)
         self.assertLess(room.hp, 300)
 
     def test_shield_recharges_and_clamps_at_max(self):
