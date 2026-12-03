@@ -16,7 +16,7 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 - Scenario files with crew, equipment, power and AI scripts.
 - Frame-based reload, power, armor, shield, hull and damage.
 - Room AI and crew AI for the supported condition/action subset.
-- Missiles with a 3500 px field and the game's `speed=35` from `MissileDesigns.txt` (about 2.5 s), volley data and the exact engine dodge formula.
+- Missiles with a measured ~3970 px field (live Federation Assault Titan screenshot) and the game's `speed=35` from `MissileDesigns.txt` (about 2.84 s), volley data and the exact engine dodge formula.
 - Launch Pad Lv1 (`LP:1`, Carrier room): fields **Scout Fighters only**, max 2 live, `ReloadTime=280` and `Range=2` = MaxDeploy. The Scout (CraftDesign 41) uses a beam, HP 3, FlightSpeed 5, AttackDistance 150, AttackRange 500, reload 140.
 - Anti-Craft Laser Lv1 (`AA:1`): range 400, reload 140, hits only crafts; the replay draws its laser from the AA room to the craft.
 - Craft flight: leaves the hangar continuously, crosses the panel boundary, orbits at its `AttackRange` (Scout 500, Corsair 850), and rotates tangentially along that orbit. The provisional distances are 3500 px for kamikazes and 4070 px for orbit craft. Bombshell Lv4 at speed 17 takes ~5.2 s; Corsair Lv6 at speed 7 takes ~11.5 s to its 850-unit orbit; Scout at speed 5 takes ~17.85 s to its 500-unit orbit. The replay draws the orbit at the attack range, enters at the top center of the enemy hull, and takes ~25 s per lap. It keeps firing at its last target and damages hull after that room is destroyed.
@@ -44,7 +44,7 @@ Status: working tactical v1 for ship levels 4-5 with the base AI and Python Lv1 
 
 The public source tree intentionally **does not ship `data/cache`** or full game
 client files. The last published Windows release is `v0.3.0`; the current source
-version is `0.4.4` and includes the unreleased boarding fix and ability replay
+version is `0.4.5` and includes the unreleased boarding fix and ability replay
 updates. See [Releases](https://github.com/carlonox/pss-battle-sim/releases).
 
 A Docker image that includes the catalog/cache must be built from a machine

@@ -73,9 +73,10 @@ def _select_target(room: Room, enemy: Ship) -> Room | None:
     return _first_alive_room(enemy)
 
 
-# Game MissileDesigns gives Penetrator Speed=35. Use the game speed directly
-# with the 3500 px field (~100 frames / 2.5 s); the wiki's 12 px/frame is stale.
-MISSILE_FIELD_DISTANCE = 3500
+# Live Federation Assault Titan screenshot: 325 px hull / 52 cells = 6.25
+# px/cell; front-to-front gap 993 px = 158.9 cells = ~3970 game px.
+# Penetrator Speed=35 gives ~113 frames (2.84 s).
+MISSILE_FIELD_DISTANCE = 3970
 
 
 def launch_missile(
