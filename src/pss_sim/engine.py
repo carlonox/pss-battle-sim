@@ -73,10 +73,9 @@ def _select_target(room: Room, enemy: Ship) -> Room | None:
     return _first_alive_room(enemy)
 
 
-# Live Federation Assault Titan screenshot: 325 px hull / 52 cells = 6.25
-# px/cell; front-to-front gap 993 px = 158.9 cells = ~3970 game px.
-# Penetrator Speed=35 gives ~113 frames (2.84 s).
-MISSILE_FIELD_DISTANCE = 3970
+# Live replay: a Jungler (Speed=35) took 130 frames from the missile room to
+# the enemy MZL:12. 35 * 130 = 4550 game px (~3.25 s).
+MISSILE_FIELD_DISTANCE = 4550
 
 
 def launch_missile(

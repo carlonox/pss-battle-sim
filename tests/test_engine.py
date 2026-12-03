@@ -105,8 +105,8 @@ class EngineTest(unittest.TestCase):
         )
         room = attacker.rooms["attacker-0"]
         flight = launch_missile(attacker, defender, room, STORE.missile(4))
-        self.assertGreaterEqual(flight.remaining_frames, 105)
-        self.assertLessEqual(flight.remaining_frames, 120)
+        self.assertGreaterEqual(flight.remaining_frames, 125)
+        self.assertLessEqual(flight.remaining_frames, 135)
         self.assertEqual(flight.side, "attacker")
 
     def test_missile_applies_damage_after_flight(self):
